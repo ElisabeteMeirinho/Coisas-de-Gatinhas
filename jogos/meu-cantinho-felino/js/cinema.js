@@ -1,24 +1,16 @@
 const Cinema={layer:null,voice:true,cc:true,step:0,opts:null,seen:false,init(){try{let s=JSON.parse(localStorage.getItem('mcf-audio')||'{}');this.voice=s.voice!==false;this.cc=s.cc!==false}catch(e){}},save(){try{localStorage.setItem('mcf-audio',JSON.stringify({voice:this.voice,cc:this.cc}))}catch(e){}},speak(t){if(!this.voice||!window.speechSynthesis)return;speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=.94;u.pitch=this.opts?.speakers?.[this.step]==='furia'?1.12:.98;let v=speechSynthesis.getVoices().find(x=>/^pt-BR/i.test(x.lang))||speechSynthesis.getVoices().find(x=>/^pt/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)},open(o){this.close();this.opts=o;this.step=0;this.seen=false;let visual=o.visual?.[0]||'suspiro',comp=o.showFuria?'<div class="cinema-cat"><img src="assets/characters/furia.webp" alt="Fúria"></div>':'';this.layer=document.createElement('div');this.layer.id='cinema-layer';this.layer.innerHTML='<header><div><small>CAPÍTULO '+(o.chapter||'')+'</small><h2>'+o.title+'</h2></div><nav><button data-voice>'+(this.voice?'🔊 Voz':'🔇 Voz')+'</button><button data-cc>'+(this.cc?'CC Legendas':'CC Off')+'</button><button data-close>×</button></nav></header><div class="cinema-set"><div class="cinema-glow"></div><div class="cinema-object left"></div><div class="cinema-object right"></div><button class="cinema-hotspot">✦ '+(o.hotspot||'Investigar')+'</button><div class="cinema-cast"><div class="cinema-cat main-cat"><img src="assets/characters/'+visual+'.webp" alt="'+(o.names?.[0]||'Suspiro')+'"></div>'+comp+'</div></div><footer><div class="cinema-caption" '+(!this.cc?'hidden':'')+'><b id="cinema-name"></b><p id="cinema-line"></p></div><div class="cinema-next"><span id="cinema-count"></span><button data-next>Continuar ›</button></div></footer>';document.body.append(this.layer);this.layer.querySelector('[data-voice]').onclick=()=>{this.voice=!this.voice;this.save();this.layer.querySelector('[data-voice]').textContent=this.voice?'🔊 Voz':'🔇 Voz';if(!this.voice)speechSynthesis?.cancel();else this.speak(o.lines[this.step])};this.layer.querySelector('[data-cc]').onclick=()=>{this.cc=!this.cc;this.save();this.layer.querySelector('.cinema-caption').hidden=!this.cc;this.layer.querySelector('[data-cc]').textContent=this.cc?'CC Legendas':'CC Off'};this.layer.querySelector('[data-close]').onclick=()=>this.finish();this.layer.querySelector('[data-next]').onclick=()=>this.next();this.layer.querySelector('.cinema-hotspot').onclick=()=>this.investigate();this.render()},render(){let o=this.opts;this.layer.querySelector('#cinema-line').textContent=o.lines[this.step];this.layer.querySelector('#cinema-name').textContent=o.names?.[this.step]||'Suspiro';this.layer.querySelector('#cinema-count').textContent=(this.step+1)+' / '+o.lines.length;this.layer.querySelector('[data-next]').textContent=this.step===o.lines.length-1?'Ir para a tarefa ›':'Próxima fala ›';this.layer.querySelector('.cinema-hotspot').hidden=this.seen;let cat=this.layer.querySelector('.main-cat img');cat.src='assets/characters/'+(o.visual?.[this.step]||'suspiro')+'.webp';this.speak(o.lines[this.step])},investigate(){this.seen=true;this.layer.querySelector('.cinema-hotspot').hidden=true;this.layer.classList.add('found');let t=this.opts.discovery||'Você encontrou uma pista!';this.layer.querySelector('#cinema-line').textContent=t;this.speak(t)},next(){if(!this.seen&&this.opts.requireHotspot){let t='Toque no brilho do cenário para investigar antes de continuar.';this.layer.querySelector('#cinema-line').textContent=t;this.speak(t);return}if(this.step<this.opts.lines.length-1){this.step++;this.seen=false;this.layer.classList.remove('found');this.render()}else this.finish()},finish(){let cb=this.opts?.onDone;this.close();cb?.()},openFilm(onDone){
  this.close();
- const scenes=[
-  'assets/cinematics/cena-01-casa-janela-azul.mp4',
-  'assets/cinematics/cena-02-chegada-suspiro.mp4',
-  'assets/cinematics/cena-03-descoberta-carta.mp4'
- ];
- let index=0,finished=false;
- this.layer=document.createElement('div');this.layer.id='cinema-layer';this.layer.classList.add('cinema-film');
- this.layer.innerHTML='<div class="film-frame" id="film-frame"></div><div class="film-progress"><i></i></div>';
- document.body.append(this.layer);
- const frame=this.layer.querySelector('#film-frame'),progress=this.layer.querySelector('.film-progress i');
- const finish=()=>{if(finished)return;finished=true;this.close();onDone?.()};
- const show=()=>{
-  if(finished)return;
-  frame.replaceChildren();frame.classList.remove('film-fade');void frame.offsetWidth;frame.classList.add('film-fade');
-  const video=document.createElement('video');video.src=scenes[index];video.autoplay=true;video.muted=true;video.playsInline=true;video.preload='auto';video.controls=false;video.disablePictureInPicture=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
-  video.addEventListener('ended',()=>{index++;progress.style.width=(index/scenes.length*100)+'%';if(index<scenes.length)show();else finish()},{once:true});
-  video.addEventListener('error',()=>{frame.innerHTML='<p class="film-error">Não foi possível carregar uma das cenas. Verifique se os três vídeos foram enviados ao GitHub.</p>'},{once:true});
-  frame.append(video);video.play().catch(()=>{const gate=document.createElement('button');gate.className='film-start';gate.textContent='Iniciar filme';gate.onclick=()=>{gate.remove();video.play().catch(()=>{})};frame.append(gate)});
- };
- show();
+ const layer=document.createElement('div');this.layer=layer;layer.id='cinema-layer';layer.classList.add('cinema-film');
+ layer.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;display:grid;place-items:center;overflow:hidden';
+ const video=document.createElement('video');video.src='assets/cinematics/abertura-capitulo-01-legenda-referencia.mp4';video.playsInline=true;video.preload='auto';video.controls=false;video.disablePictureInPicture=true;video.style.cssText='width:100%;height:100%;max-width:100vw;max-height:100dvh;object-fit:contain;display:block';
+ layer.append(video);document.body.append(layer);
+ let finished=false;
+ const finish=()=>{if(finished||this.layer!==layer)return;finished=true;video.pause();this.close();onDone?.()};
+ const gate=document.createElement('button');gate.className='film-start';gate.style.cssText='position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%)';gate.textContent='▶ Iniciar história';
+ const play=()=>{if(this.layer!==layer)return;video.play().then(()=>gate.remove()).catch(()=>{if(this.layer===layer&&!gate.isConnected)layer.append(gate)})};
+ gate.onclick=play;video.addEventListener('ended',finish,{once:true});
+ video.addEventListener('error',()=>{gate.textContent='Continuar para o jogo';gate.onclick=finish;layer.append(gate)},{once:true});
+ play();
 },
+
 close(){if(window.speechSynthesis)speechSynthesis.cancel();this.layer?.remove();this.layer=null;this.opts=null}};Cinema.init();
