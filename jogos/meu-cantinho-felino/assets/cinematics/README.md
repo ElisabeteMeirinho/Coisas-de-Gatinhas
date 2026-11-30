@@ -7,8 +7,8 @@ A ordem narrativa correta começa apresentando a casa antes de mostrar Suspiro c
 ### Cena 01 — A casa da janela azul (abertura)
 - Conteúdo: plano geral da casa abandonada na Vila dos Ipês; aproximação lenta da câmera à janela azul, pétalas e poeira iluminada.
 - Material disponível: imagem de referência aprovada em `assets/scenes/damaged.webp` e storyboard do Gemini.
-- Vídeo: ainda não gerado.
-- Estado: abertura planejada; solicitar geração do vídeo de estabelecimento.
+- Vídeo recebido: `cena-01-casa-janela-azul.mp4` (10 segundos, 1280 × 720, 24 fps).
+- Estado: vídeo recebido e preservado na Biblioteca; falta publicar o MP4 nesta pasta do GitHub para o site reproduzir a cena.
 
 ### Cena 02 — A chegada da Suspiro
 - Arquivo na Biblioteca: `Patinhas Play/Meu Cantinho Felino/Capitulo 01/cena-02-chegada-suspiro.mp4`
@@ -31,7 +31,7 @@ A ordem narrativa correta começa apresentando a casa antes de mostrar Suspiro c
 Suspiro termina de ler a carta, observa a casa e decide começar a restauração. Esta cena ainda será produzida.
 
 ## Situação dos arquivos
-Os dois MP4 estão preservados na Biblioteca do ChatGPT, mas ainda não estão versionados no GitHub. A página de prévia apresenta o storyboard e os espaços planejados; a reprodução real só será ativada depois que os arquivos MP4 forem publicados em hospedagem acessível ao site.
+Os três MP4 estão preservados na Biblioteca do ChatGPT. As cenas 02 e 03 já estão versionadas no GitHub; a cena 01 ainda precisa ser enviada para `assets/cinematics/cena-01-casa-janela-azul.mp4`. A página de prévia apresenta o storyboard e os espaços planejados; a reprodução real só será ativada depois que os arquivos MP4 forem publicados em hospedagem acessível ao site.
 
 ## Diretrizes
 - Manter os vídeos separados por capítulo e cena.
