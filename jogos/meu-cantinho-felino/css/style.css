@@ -291,3 +291,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items
 #scene #cinema-layer .scene-audio{top:48px}
 #scene .scene-audio button{background:transparent;color:white;border:0;padding:2px;min-height:24px}
 #scene .scene-audio input{width:65px;accent-color:#f3c96b;margin:0}
+
+/* Sala cinematográfica: mesmo fundo no jogo, miniatura e diálogos. */
+#scene,#scene[data-r],#scene>#cinema-layer,.thumb{background-image:var(--room-image);background-color:#514335;background-position:center;background-size:cover;background-repeat:no-repeat}
+#scene::before,.thumb::after{display:none}
+#scene>#cinema-layer .cinema-set:before,#scene>#cinema-layer .cinema-set:after{display:none}
+#scene.room-upgrade{animation:roomRestore .85s ease-out}
+@keyframes roomRestore{0%{filter:brightness(1.3)}100%{filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#scene.room-upgrade{animation:none}}
