@@ -26,7 +26,7 @@ orders(){const o=$('orders');o.innerHTML='';S.orders.forEach((r,i)=>{const n=Mat
  t.append(name,qty,mission,reward);
  const b=document.createElement('button');b.textContent=n>=r.q?'Entregar pedido':'Entregar';b.disabled=n<r.q;b.onclick=()=>Orders.deliver(i);d.append(a,t,b);o.append(d)})},
 reform(){const n=S.reforms.length,pct=Math.round(100*n/REFORMS.length),nx=REFORMS.find(x=>!S.reforms.includes(x.id));
- let h=`<h2>Reforma do abrigo</h2><div class="thumb" style="--r:${n/REFORMS.length}"></div><div class="bar"><i style="width:${pct}%"></i></div><p>${n} de ${REFORMS.length} melhorias</p>`;
+ let h=`<h2>Reforma do abrigo</h2><div class="thumb" style="--room-image:${Reforms.image().replace(/"/g,'&quot;')}"></div><div class="bar"><i style="width:${pct}%"></i></div><p>${n} de ${REFORMS.length} melhorias</p>`;
  REFORMS.forEach(x=>{const ok=S.reforms.includes(x.id),cur=nx&&nx.id===x.id;h+=`<div class="rf ${ok?'ok':cur?'cur':'lock'}"><b>${x.name}</b><span>${ok?'Concluída':'Entregas '+Math.min(S.delivered,x.need)+'/'+x.need}</span></div>`});
  $('reform').innerHTML=h},
 open(h){$('mbody').innerHTML=h;$('modal').hidden=false},close(){$('modal').hidden=true},
