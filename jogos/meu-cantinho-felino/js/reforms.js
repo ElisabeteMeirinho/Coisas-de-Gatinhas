@@ -1,1 +1,6 @@
-const Reforms={check(){const done=Math.min(S.ch,REFORMS.length);for(let i=0;i<done;i++)if(!S.reforms.includes(REFORMS[i].id))S.reforms.push(REFORMS[i].id);$('scene').dataset.r=Math.min(3,Math.floor(done/3));$('scene').style.setProperty('--r',done/REFORMS.length)}};
+const Reforms={
+ backgrounds:['Gemini_Generated_Image_glqkz6glqkz6glqk.jfif','Gemini_Generated_Image_1yi4at1yi4at1yi4.jfif','Gemini_Generated_Image_1yi4at1yi4at1yi4 (1).jfif','Gemini_Generated_Image_1yi4at1yi4at1yi4 (2).jfif'],
+ stage(){return Math.min(3,S.ch*3+S.chapterProgress)},
+ image(){return 'url("assets/scenes/'+encodeURIComponent(this.backgrounds[this.stage()])+'")'},
+ check(){const done=Math.min(S.ch,REFORMS.length);for(let i=0;i<done;i++)if(!S.reforms.includes(REFORMS[i].id))S.reforms.push(REFORMS[i].id);const scene=$('scene'),stage=this.stage(),prev=scene.dataset.r;scene.dataset.r=stage;scene.style.setProperty('--room-image',this.image());if(prev!==undefined&&prev!==String(stage)){scene.classList.remove('room-upgrade');void scene.offsetWidth;scene.classList.add('room-upgrade');setTimeout(()=>scene.classList.remove('room-upgrade'),900)}}
+};
