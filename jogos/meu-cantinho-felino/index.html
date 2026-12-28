@@ -1,1 +1,37 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#63347f"><title>Meu Cantinho Felino — A Casa dos Recomeços · Patinhas Play</title><link rel="stylesheet" href="css/style.css?v=sala-cinema-20261130"></head><body><div id="app"><header><div class="logo">Patinhas Play</div><h1>Meu Cantinho Felino · A Casa dos Recomeços</h1><div class="hud"><button id="energy"></button><span id="coins"></span><span id="stars"></span><button id="gift">Presente</button><button id="cfg">Ajustes</button></div></header><nav id="nav"><a href="cinema-preview.html" class="cinema-preview-link">🎬 Prévia do filme</a><button data-p="cap">Capítulos</button><button data-p="abr">Casa</button><button data-p="his">Histórias</button><button data-p="eve">Eventos</button><button data-p="loj">Loja</button></nav><main><section id="orders-panel"><div class="orders-heading"><h2>Missões da aventura</h2><p>Combine itens para restaurar a casa e descobrir os segredos da Vila dos Ipês.</p></div><div id="orders"></div></section><section id="scene"><div class="cats"><div id="furia" class="cat" hidden></div><div id="suspiro" class="cat"></div></div><p id="say">Junte duas peças iguais para criar itens melhores e ajudar Suspiro!</p></section><section id="boardWrap"><div class="board-heading"><div><small>✨ Junte peças iguais</small><h2>Tabuleiro de Merge</h2></div><p>Arraste uma peça sobre outra igual para criar um item melhor e cumprir as missões do capítulo.</p></div><div id="board"></div><button id="box">Abrir caixa de materiais (1 energia)</button></section><aside id="reform"></aside></main><div id="ad-slot" hidden></div><div id="toast"></div><div id="modal" hidden><div class="card"><div id="mbody"></div><button id="mclose">Fechar</button></div></div></div><script src="js/data.js?v=recomecos-cena01-video-20261129"></script><script src="js/save.js?v=recomecos-cena01-video-20261129"></script><script src="js/energy.js?v=recomecos-cena01-video-20261129"></script><script src="js/board.js?v=recomecos-cena01-video-20261129"></script><script src="js/orders.js?v=recomecos-cena01-video-20261129"></script><script src="js/reforms.js?v=sala-fix-20261130-2"></script><script src="js/characters.js?v=recomecos-cena01-video-20261129"></script><script src="js/ads.js?v=recomecos-cena01-video-20261129"></script><script src="js/ui.js?v=sala-cinema-20261130"></script><script src="js/cinema.js?v=integrado-3"></script><script src="js/story.js?v=sem-dialogos-20261130"></script><script src="js/main.js?v=sala-fix-20261130-2"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#63347f">
+<title>Meu Cantinho Felino — A Casa dos Recomeços · Patinhas Play</title>
+<link rel="stylesheet" href="css/style.css?v=merge-20261228">
+</head>
+<body>
+<div id="app">
+<header class="game-header">
+  <div class="game-brand"><span class="logo">Patinhas Play</span><h1>Meu Cantinho Felino</h1></div>
+  <div class="hud"><button id="energy" aria-label="Energia e recarga"></button><span id="coins"></span><span id="stars"></span><button id="gift" aria-label="Presente diário">🎁</button><button id="cfg" aria-label="Ajustes">⚙</button></div>
+</header>
+<nav id="nav" aria-label="Menu do jogo"><button data-p="play">🐾 Jogar</button><button data-p="abr">🏠 Casa</button><button data-p="cap">📖 Capítulos</button><button data-p="his">Histórias</button><button data-p="eve">Eventos</button><button data-p="loj">Loja</button></nav>
+<main>
+  <div id="home-area">
+    <div class="home-title"><div><small>A CASA DOS RECOMEÇOS</small><h2 id="home-chapter"></h2></div><span id="home-progress"></span></div>
+    <section id="scene" aria-label="Casa de Suspiro"><div class="cats"><div id="furia" class="cat" hidden></div><div id="suspiro" class="cat"></div></div><p id="say">Vamos cuidar da casa!</p></section>
+    <aside id="reform"></aside>
+  </div>
+  <div id="play-area">
+    <section id="orders-panel" aria-label="Missão atual"><div class="orders-heading"><h2>Missão atual</h2><span id="mission-progress"></span></div><div id="orders"></div></section>
+    <section id="boardWrap" aria-label="Tabuleiro de combinações">
+      <div class="board-heading"><h2>Combine e restaure</h2><button id="hint" type="button" aria-label="Mostrar uma dica">✦ Dica</button></div>
+      <p id="board-hint" role="status"></p>
+      <div id="board" aria-label="Peças do tabuleiro"></div>
+      <div class="piece-info"><span id="piece-detail">Toque em uma peça para ver detalhes.</span><button id="sell" type="button" hidden>Vender</button></div>
+      <div class="generator"><button id="box" type="button"><span class="generator-art" id="generator-art"></span><span><b id="box-label">Gerar material</b><small id="box-cost">⚡ 1 energia</small></span></button><button id="choose-material" type="button" aria-label="Escolher outro tipo de material">Trocar<br>material</button></div>
+    </section>
+  </div>
+</main>
+<div id="ad-slot" hidden></div><div id="toast" role="status" aria-live="polite"></div>
+<div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="card"><div id="mbody"></div><button id="mclose">Fechar</button></div></div>
+</div>
+<script src="js/data.js?v=merge-20261228"></script><script src="js/save.js?v=merge-20261228"></script><script src="js/energy.js?v=merge-20261228"></script><script src="js/board.js?v=merge-20261228"></script><script src="js/orders.js?v=merge-20261228"></script><script src="js/reforms.js?v=merge-20261228"></script><script src="js/characters.js?v=merge-20261228"></script><script src="js/ads.js?v=merge-20261228"></script><script src="js/ui.js?v=merge-20261228"></script><script src="js/cinema.js?v=merge-20261228"></script><script src="js/story.js?v=merge-20261228"></script><script src="js/main.js?v=merge-20261228"></script>
+</body></html>
