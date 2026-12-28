@@ -125,17 +125,18 @@ const UI={
   if(Story.locked)return;
   if(p==='his'){Story.library();return}
   if(p==='play'||p==='abr'){UI.close();$(p==='play'?'play-area':'home-area').scrollIntoView({behavior:'smooth',block:'start'});return}
+  const refill=Math.min(5,S.max-S.energy),price=refill*10;
   const chapters=Story.chapters.map((c,i)=>`<article class="chapter-row ${i===S.ch?'current':''}"><div><strong>${i+1}. ${c.title}</strong><p>${i<=S.ch?c.summary:'Bloqueado'}</p></div><span>${i<S.ch?'✓':i===S.ch?'Atual':'🔒'}</span></article>`).join('');
   const P={
    cap:`<h2>Capítulos da aventura</h2><p>${S.delivered}/30 missões concluídas</p><div class="chapter-list">${chapters}</div>`,
    eve:'<h2>Eventos</h2><p>Nenhum evento ativo agora.</p>',
-   loj:`<h2>Energia</h2><p>⚡ ${S.energy}/${S.max} · 🪙 ${S.coins} moedas</p><p>Recupera 1 energia a cada 1 minuto e 30 segundos.</p><button id="buyE" ${S.coins<50||S.energy>=S.max?'disabled':''}>+5 energia por 50 moedas</button><p>Presente diário: 3 energia e 20 moedas.</p><button id="daily" ${S.gift===new Date().toDateString()?'disabled':''}>Coletar presente</button>`,
+   loj:`<h2>Energia</h2><p>⚡ ${S.energy}/${S.max} · 🪙 ${S.coins} moedas</p><p>Recupera 1 energia a cada 1 minuto e 30 segundos.</p><button id="buyE" ${S.coins<price||refill<=0?'disabled':''}>${refill>0?'+'+refill+' energia por '+price+' moedas':'Energia cheia'}</button><p>Presente diário: 3 energia e 20 moedas.</p><button id="daily" ${S.gift===new Date().toDateString()?'disabled':''}>Coletar presente</button>`,
    materials:'<h2>Escolher material</h2><p>O jogo sugere o tipo necessário à missão atual.</p><div class="material-list">'+Object.keys(CHAINS).map(c=>`<button class="material-choice" data-family="${c}"><img src="assets/items/${c}-0.webp" alt=""><span>${CHAINS[c][0]}${c===S.orders[0]?.c?' <small>Recomendado</small>':''}</span></button>`).join('')+'</div>',
    cfg:'<h2>Ajustes</h2><button id="rst">Reiniciar progresso</button><h3>Transparência</h3><p>Instituição beneficiada: a definir.<br>Receita publicitária: sem anúncios ativos, nada registrado.</p>'
   };
   if(!P[p])return;
   UI.open(P[p]);
-  const b=$('buyE');if(b)b.onclick=()=>{if(S.coins>=50&&S.energy<S.max){S.coins-=50;Energy.add(5);Board.done();UI.panel('loj')}};
+  const b=$('buyE');if(b)b.onclick=()=>{Energy.tick();const amount=Math.min(refill,S.max-S.energy);if(amount>0&&S.coins>=amount*10){S.coins-=amount*10;Energy.add(amount);Board.done();UI.panel('loj')}};
   const daily=$('daily');if(daily)daily.onclick=()=>{UI.gift();UI.panel('loj')};
   const r=$('rst');if(r)r.onclick=()=>{if(confirm('Apagar todo o progresso?')){Save.reset();location.reload()}};
   document.querySelectorAll('[data-family]').forEach(b=>b.onclick=()=>{UI.material=b.dataset.family;UI.generator();UI.updateHint();UI.close()})

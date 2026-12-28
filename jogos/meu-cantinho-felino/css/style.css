@@ -432,3 +432,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,475px);gap:16px;a
 @media(prefers-reduced-motion:reduce){.hinted,#board .cell.hinted{animation:none!important}.room-upgrade{animation:none!important}}
 #scene,#scene[data-r]{aspect-ratio:16/9}
 #scene #scene-film video{object-fit:contain!important}
+/* Keep the main action in view on shorter desktop screens. */
+@media(min-width:800px) and (max-height:850px){
+ #board{max-width:clamp(280px,calc(100vh - 485px),420px)}
+ #board-hint{min-height:2.2em}
+ #boardWrap{padding:8px}
+ #app{padding-bottom:16px}
+}
