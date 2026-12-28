@@ -1,5 +1,5 @@
 const UI={
- sel:null,material:null,dragCleanup:null,
+ sel:null,dragCleanup:null,
  art(src,label){const i=new Image();i.alt=label;i.draggable=false;i.src=(window.ART&&ART[src])||src;i.onerror=()=>{const s=document.createElement('span');s.className='ph';s.textContent=label;i.replaceWith(s)};return i},
  item(c,l){return this.art(`assets/items/${c}-${l}.webp`,CHAINS[c][l])},
  toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(UI.t);UI.t=setTimeout(()=>e.classList.remove('on'),3200)},
@@ -61,32 +61,34 @@ const UI={
   $('confirm-sell').onclick=()=>{UI.close();if(S.board[i]===p)Board.sell(i)}
  },
  generator(){
-  const c=Board.family(),label=CHAINS[c][0];
-  $('generator-art').replaceChildren(UI.item(c,0));$('box-label').textContent='Gerar '+label.toLowerCase();
-  $('box-cost').textContent=Board.free()<0?'Tabuleiro cheio':S.energy<=0?'Sem energia · recarregar':'⚡ 1 energia';
-  $('box').setAttribute('aria-label','Gerar '+label+' por 1 energia');
-  $('box').classList.toggle('unavailable',Board.free()<0||S.energy<=0);
+  for(const [id,button,art] of [['workshop','box','generator-art'],['care','choose-material','care-art']]){
+   const g=GENERATORS[id];
+   if(!$(art).children.length)$(art).replaceChildren(...g.families.map(c=>UI.item(c,0)));
+   $(button).setAttribute('aria-label',g.name+': gerar '+g.description.toLowerCase()+' aleatório por 1 energia');
+   $(button).classList.toggle('unavailable',Board.free()<0||S.energy<=0);
+  }
+  $('source-status').textContent=Board.free()<0?'Sem espaço: combine, entregue ou venda.':S.energy<=0?'Sem energia. Toque em ⚡ para recarregar.':'Espaços livres: '+S.board.filter(p=>!p).length+'/25';
  },
  nextAction(){
   const o=S.orders[0];
-  if(o&&Board.count(o.c,o.l)>=o.q)return {type:'deliver',text:'Item pronto! Toque em Entregar para restaurar a casa.'};
-  if(UI.sel!==null&&S.board[UI.sel]){
-   if(Board.pair()&&S.board.some((p,i)=>i!==UI.sel&&Board.matches(S.board[UI.sel],p)))return {type:'selected',text:'Toque em uma peça destacada ou arraste até ela.'};
-  }
+  if(o&&Board.count(o.c,o.l)>=o.q)return {type:'deliver',text:'Pedido completo. Toque em Entregar.'};
   const pair=Board.pair(o?.c);
-  if(pair&&(!o||S.board[pair[0]].c===o.c&&S.board[pair[0]].l<o.l||Board.free()<0))return {type:'pair',pair,text:'Junte duas peças iguais: arraste ou toque uma e depois a outra.'};
-  if(Board.free()<0)return {type:'full',text:'Tabuleiro cheio. Selecione uma peça e venda para liberar espaço.'};
-  if(S.energy<=0)return {type:'energy',text:'Sua energia está recarregando. Toque em ⚡ para ver as opções.'};
-  if(o&&Board.family()!==o.c)return {type:'material',text:'Troque para '+CHAINS[o.c][0].toLowerCase()+' para cumprir esta missão.'};
-  return {type:'spawn',text:o?'Gere '+CHAINS[o.c][0].toLowerCase()+(o.l?' e combine até criar '+o.t.toLowerCase()+'.':'.'):'Gere materiais e continue combinando.'};
+  if(pair&&(!o||S.board[pair[0]].c===o.c&&S.board[pair[0]].l<o.l||Board.free()<0))return {type:'pair',pair,text:'Combine as duas peças destacadas.'};
+  if(Board.free()<0)return {type:'full',text:'Combine peças ou venda uma que não seja necessária à missão.'};
+  if(S.energy<=0)return {type:'energy',text:'Toque em ⚡ para ver as opções de recarga.'};
+  const source=Board.source(o?.c);
+  return {type:'spawn',source,text:o?'Gere peças na '+GENERATORS[source].name+' e combine até obter '+o.t.toLowerCase()+'.':'Gere materiais e continue combinando.'};
  },
- updateHint(){const action=this.nextAction();$('board-hint').textContent=action.text;const ready=action.type==='deliver';$('box').classList.toggle('suggested',action.type==='spawn'&&!S.board.some(Boolean));$('orders-panel').classList.toggle('ready',ready)},
+ updateHint(){
+  const o=S.orders[0],ready=o&&Board.count(o.c,o.l)>=o.q;
+  $('board-hint').textContent=ready?'Pedido completo! Entregue para avançar.':Board.free()<0?'Tabuleiro cheio. Combine iguais ou libere espaço.':S.energy<=0?'Energia insuficiente. Toque em ⚡ para recarregar.':UI.sel!==null?'Toque em uma peça igual ou arraste até ela.':'Combine duas peças iguais. Guarde os itens das próximas missões.';
+  $('orders-panel').classList.toggle('ready',!!ready)
+ },
  hint(){
   UI.clearSelection();const a=this.nextAction();document.querySelectorAll('.hinted').forEach(x=>x.classList.remove('hinted'));
   if(a.type==='pair')a.pair.forEach(i=>$('board').children[i].classList.add('hinted'));
   if(a.type==='deliver')document.querySelector('.order button')?.classList.add('hinted');
-  if(a.type==='spawn')$('box').classList.add('hinted');
-  if(a.type==='material')$('choose-material').classList.add('hinted');
+  if(a.type==='spawn')$(a.source==='care'?'choose-material':'box').classList.add('hinted');
   if(a.type==='energy')$('energy').classList.add('hinted');
   UI.toast(a.text);UI.updateHint();
  },
@@ -99,10 +101,10 @@ const UI={
    const a=document.createElement('div');a.className='art';a.append(UI.item(r.c,r.l));
    const t=document.createElement('div');t.className='order-meta';
    const mission=document.createElement('strong');mission.textContent=r.mission||'Missão do capítulo';
-   const item=document.createElement('span');item.textContent=r.t+' · '+n+'/'+r.q;
+   const item=document.createElement('span');item.textContent=r.t+' · '+n+'/'+r.q+' · Nível '+(r.l+1);
    const reward=document.createElement('small');reward.textContent='+'+r.coins+' moedas · +'+r.stars+' estrela';
    t.append(mission,item,reward);
-   const b=document.createElement('button');b.textContent=ready?'✓ Entregar':'Falta o item';b.disabled=!ready;b.onclick=()=>Orders.deliver(i);
+   const b=document.createElement('button');b.textContent=ready?'✓ Entregar':'Incompleto';b.disabled=!ready;b.onclick=()=>Orders.deliver(i);
    d.append(a,t,b);container.append(d)
   })
  },
@@ -125,21 +127,20 @@ const UI={
   if(Story.locked)return;
   if(p==='his'){Story.library();return}
   if(p==='play'||p==='abr'){UI.close();$(p==='play'?'play-area':'home-area').scrollIntoView({behavior:'smooth',block:'start'});return}
-  const refill=Math.min(5,S.max-S.energy),price=refill*10;
+  const refill=Math.min(5,S.max-S.energy),price=refill*10,large=Math.min(15,S.max-S.energy),largePrice=large*10;
   const chapters=Story.chapters.map((c,i)=>`<article class="chapter-row ${i===S.ch?'current':''}"><div><strong>${i+1}. ${c.title}</strong><p>${i<=S.ch?c.summary:'Bloqueado'}</p></div><span>${i<S.ch?'✓':i===S.ch?'Atual':'🔒'}</span></article>`).join('');
   const P={
    cap:`<h2>Capítulos da aventura</h2><p>${S.delivered}/30 missões concluídas</p><div class="chapter-list">${chapters}</div>`,
    eve:'<h2>Eventos</h2><p>Nenhum evento ativo agora.</p>',
-   loj:`<h2>Energia</h2><p>⚡ ${S.energy}/${S.max} · 🪙 ${S.coins} moedas</p><p>Recupera 1 energia a cada 1 minuto e 30 segundos.</p><button id="buyE" ${S.coins<price||refill<=0?'disabled':''}>${refill>0?'+'+refill+' energia por '+price+' moedas':'Energia cheia'}</button><p>Presente diário: 3 energia e 20 moedas.</p><button id="daily" ${S.gift===new Date().toDateString()?'disabled':''}>Coletar presente</button>`,
-   materials:'<h2>Escolher material</h2><p>O jogo sugere o tipo necessário à missão atual.</p><div class="material-list">'+Object.keys(CHAINS).map(c=>`<button class="material-choice" data-family="${c}"><img src="assets/items/${c}-0.webp" alt=""><span>${CHAINS[c][0]}${c===S.orders[0]?.c?' <small>Recomendado</small>':''}</span></button>`).join('')+'</div>',
+   loj:`<h2>Energia</h2><p>⚡ ${S.energy}/${S.max} · 🪙 ${S.coins} moedas</p><p>Recupera 1 energia a cada 1 minuto e 30 segundos.</p><button id="buyE" ${S.coins<price||refill<=0?'disabled':''}>${refill>0?'+'+refill+' energia por '+price+' moedas':'Energia cheia'}</button>${large>refill?`<button id="buyMore" ${S.coins<largePrice?'disabled':''}>+${large} energia por ${largePrice} moedas</button>`:''}<p>Presente diário: 3 energia e 20 moedas.</p><button id="daily" ${S.gift===new Date().toDateString()?'disabled':''}>Coletar presente</button>`,
    cfg:'<h2>Ajustes</h2><button id="rst">Reiniciar progresso</button><h3>Transparência</h3><p>Instituição beneficiada: a definir.<br>Receita publicitária: sem anúncios ativos, nada registrado.</p>'
   };
   if(!P[p])return;
   UI.open(P[p]);
-  const b=$('buyE');if(b)b.onclick=()=>{Energy.tick();const amount=Math.min(refill,S.max-S.energy);if(amount>0&&S.coins>=amount*10){S.coins-=amount*10;Energy.add(amount);Board.done();UI.panel('loj')}};
+  const buy=limit=>{Energy.tick();const amount=Math.min(limit,S.max-S.energy);if(amount>0&&S.coins>=amount*10){S.coins-=amount*10;Energy.add(amount);Board.done();UI.close();UI.toast('Energia recuperada: +'+amount)}};
+  const b=$('buyE');if(b)b.onclick=()=>buy(refill);const more=$('buyMore');if(more)more.onclick=()=>buy(large);
   const daily=$('daily');if(daily)daily.onclick=()=>{UI.gift();UI.panel('loj')};
   const r=$('rst');if(r)r.onclick=()=>{if(confirm('Apagar todo o progresso?')){Save.reset();location.reload()}};
-  document.querySelectorAll('[data-family]').forEach(b=>b.onclick=()=>{UI.material=b.dataset.family;UI.generator();UI.updateHint();UI.close()})
  },
  gift(){if(Story.locked)return;const d=new Date().toDateString();if(S.gift===d){UI.toast('Presente de hoje já coletado.');return}S.gift=d;S.coins+=20;Energy.add(3);Board.done();UI.toast('Presente: +20 moedas e +3 de energia!')}
 };

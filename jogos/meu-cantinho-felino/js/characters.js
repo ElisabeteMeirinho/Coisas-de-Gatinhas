@@ -1,7 +1,7 @@
 const Characters={
  init(){
   [['furia','Fúria'],['suspiro','Suspiro']].forEach(([id,n])=>{
-   const el=$(id);el.replaceChildren(UI.art('assets/characters/'+id+'.webp',n));
+   const el=$(id);el.replaceChildren(UI.art('assets/characters/'+id+'-cinematic.webp',n));
    el.setAttribute('role','button');el.setAttribute('tabindex','0');
    el.setAttribute('aria-label','Interagir com '+n);el.title='Clique para interagir com '+n;
    const act=()=>this.action(id==='furia'?'furia':'suspiro');

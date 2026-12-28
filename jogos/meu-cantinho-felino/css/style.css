@@ -439,3 +439,32 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,475px);gap:16px;a
  #boardWrap{padding:8px}
  #app{padding-bottom:16px}
 }
+
+/* Two independent mixed sources; the player chooses a source, not the exact item. */
+.generator-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:3px 0 6px;font-size:.75rem;color:#fff;font-weight:800}
+.generator-heading small{font-size:.65rem;font-weight:500;color:#fff4ff}
+.generator{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#box,#choose-material{display:flex;justify-content:flex-start;align-items:center;gap:7px;min-height:58px;padding:7px 9px;border-radius:12px;text-align:left;width:100%;margin:0}
+#choose-material{background:#f7e6d8;color:#56376c;box-shadow:0 3px 0 #bd9ea3}
+#box .generator-art,#choose-material .generator-art{display:grid;grid-template-columns:1fr 1fr;place-items:center;width:54px;height:38px;flex:none;background:#fff8e2;border-radius:8px;padding:2px}
+.generator-art img{width:100%;height:100%;min-width:0;object-fit:contain}
+#box b,#choose-material b{font-size:.85rem;display:block;line-height:1.15}
+#box small,#choose-material small{font-size:.65rem;display:block;font-weight:600;margin-top:3px;line-height:1.15}
+#choose-material.unavailable{background:#ded1d2;box-shadow:0 2px 0 #b8a7aa}
+#source-status{margin:6px 0 0;font-size:.7rem;color:#fff9ff;font-weight:600;text-align:center}
+@media(max-width:380px){#box,#choose-material{padding:6px;gap:4px}#box .generator-art,#choose-material .generator-art{width:42px;height:35px}.generator-heading small{font-size:.6rem}}
+#source-status{margin:5px 0 7px}
+
+/* Cinematic cats are placed on the room's floor, not displayed like oversized stickers. */
+#scene .cats{position:absolute;inset:0;display:block;margin:0;pointer-events:none;isolation:isolate}
+#scene .cat{position:absolute;width:24%;height:40%;max-width:none;bottom:11%;pointer-events:auto;transform-origin:50% 97%;animation:sceneCatBreath 4s ease-in-out infinite}
+#scene #suspiro{left:41%;animation-delay:-1.5s}
+#scene #furia{left:22%;width:23%;height:38%;bottom:12%}
+#scene .cat img{position:relative;display:block;object-position:center bottom;filter:drop-shadow(-2px 2px 2px #21170f35);z-index:1}
+#scene .cat::before{content:"";position:absolute;bottom:-1%;left:16%;width:68%;height:10%;background:radial-gradient(ellipse,#1e160d80 0%,#1e160d24 46%,transparent 73%);transform:scaleY(.75);pointer-events:none;z-index:0}
+#scene .cat:hover{filter:none}
+#scene .cat.act-happy,#scene .cat.act-play,#scene .cat.act-curious,#scene .cat.act-look,#scene .cat.act-walk,#scene .cat.act-sniff,#scene .cat.act-stretch,#scene .cat.act-carry{animation:sceneCatReact 1s ease-in-out 1!important}
+#scene #say{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);margin:0;max-width:93%;width:max-content;background:#251d18b8;color:#fff8ec;border:1px solid #f5dcc348;border-radius:12px;text-align:center;font-weight:500;font-size:clamp(.64rem,1.1vw,.79rem);z-index:3;box-shadow:none}
+@keyframes sceneCatBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.008,1.014)}}
+@keyframes sceneCatReact{0%,100%{transform:scale(1)}40%{transform:scale(1.013,1.025)}}
+@media(prefers-reduced-motion:reduce){#scene .cat{animation:none!important}}

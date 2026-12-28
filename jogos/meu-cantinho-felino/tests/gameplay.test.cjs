@@ -16,32 +16,68 @@ function boot(raw){
  if(run('Story.locked'))run('Cinema.finish()');
  return {run,saved,ui,get state(){return JSON.parse(saved.get('mcf-v1'))}};
 }
-test('new game: intro completes, first mission is immediately playable',()=>{
- const g=boot();assert.equal(g.run('Story.locked'),false);assert.equal(g.state.orders[0].c,'obra');
- g.run('Board.spawn()');assert.equal(g.state.energy,21);assert.equal(g.state.board[0].c,'obra');
- g.run('Orders.deliver(0)');assert.equal(g.state.delivered,1);assert.equal(g.state.chapterProgress,1);assert.equal(g.state.orders[0].l,1);assert.equal(g.run('Reforms.stage()'),1);
- g.run('Board.spawn();Board.spawn();Board.drop(0,1)');assert.equal(g.state.board[1].l,1);
- g.run('Orders.deliver(0)');assert.equal(g.state.delivered,2);assert.equal(g.run('Reforms.stage()'),2);
- g.run('Board.spawn();Board.spawn();Board.drop(0,1);Orders.deliver(0)');
- assert.equal(g.state.ch,1);assert.equal(g.state.delivered,3);assert.equal(g.state.orders[0].mission,'Organizar os materiais da expedição');assert.equal(g.ui.lastModal,undefined);assert.equal(g.run('Reforms.stage()'),3)
-});
-test('all 30 missions can be completed, including maximum level items, using existing currency',()=>{
- const g=boot();let purchases=0,spawns=0;
- for(let i=0;i<30;i++){
-  const o=g.state.orders[0];assert.ok(o);
-  for(let b=0;b<2**o.l;b++){
-   if(g.run('S.energy')===0){assert.ok(g.run('S.coins')>=50);g.run('S.coins-=50;Energy.add(5);Board.done()');purchases++}
-   g.run('Board.spawn()');spawns++;
-   while(g.run('Board.pair()!==null'))g.run('Board.drop(...Board.pair())')
+function solve(g){
+ let spawns=0,purchases=0,sales=0;
+ for(let step=0;step<1500;step++){
+  const s=g.state,o=s.orders[0];assert.ok(o);
+  if(s.board.filter(p=>p&&p.c===o.c&&p.l===o.l).length>=o.q){g.run('Orders.deliver(0)');return {spawns,purchases,sales}}
+  // Merge matching needed ingredients before spending energy. Store surplus pieces at high levels,
+  // but never overmerge needed items. If there is no free cell, sell surplus.
+  let pair=null;
+  for(let i=0;i<25&&!pair;i++)for(let j=i+1;j<25&&!pair;j++){
+   const p=s.board[i],q=s.board[j];if(p&&q&&p.c===o.c&&p.l<o.l&&p.c===q.c&&p.l===q.l)pair=[i,j]
   }
-  assert.equal(g.run('Board.count(S.orders[0].c,S.orders[0].l)'),1);
-  g.run('Orders.deliver(0)');
-  assert.equal(g.state.delivered,i+1);
-  assert.equal(g.state.chapterProgress,(i+1)%3);
-  assert.equal(g.state.ch,Math.floor((i+1)/3))
+  if(pair){g.run('Board.drop('+pair.join(',')+')');continue}
+  if(!s.board.includes(null)){
+   pair=null;
+   for(let i=0;i<25&&!pair;i++)for(let j=i+1;j<25&&!pair;j++){
+    const p=s.board[i],q=s.board[j];if(p&&q&&p.c!==o.c&&p.c===q.c&&p.l===q.l&&g.run('CHAINS["'+p.c+'"].length')>p.l+1)pair=[i,j]
+   }
+   if(pair){g.run('Board.drop('+pair.join(',')+')');continue}
+   let i=s.board.findIndex(p=>p&&p.c!==o.c);
+   if(i<0)i=s.board.findIndex(p=>p&&p.c===o.c&&p.l>o.l);
+   assert.ok(i>=0,'board recoverable');g.run('Board.sell('+i+')');sales++;continue
+  }
+  if(s.energy===0){assert.ok(s.coins>=50,'can buy energy with coins');g.run('S.coins-=50;Energy.add(5);Board.done()');purchases++}
+  g.run('Board.spawn(Board.source(S.orders[0].c))');spawns++
  }
- assert.equal(g.state.orders.length,0);assert.equal(g.run('Story.done()'),true);assert.equal(g.run('Story.pct()'),100);assert.equal(g.state.reforms.length,10);
- console.log('Temporada completa:',spawns,'materiais,',purchases,'recargas com moedas virtuais; saldo',g.state.coins)
+ assert.fail('Mission did not terminate')
+}
+test('first mission needs merging; balanced surprise boxes remain independent',()=>{
+ const g=boot();assert.equal(g.run('Story.locked'),false);assert.equal(g.state.orders[0].l,1);
+ const initial=g.state.energy;
+ g.run('Board.spawn("workshop");Orders.deliver(0)');assert.equal(g.state.delivered,0);
+ g.run('Board.spawn("workshop");Board.spawn("workshop");Board.spawn("workshop")');
+ assert.equal(g.state.energy,initial-4);assert.equal(g.state.board.filter(p=>p?.c==='obra').length,2);assert.equal(g.state.board.filter(p=>p?.c==='tecido').length,2);
+ g.run('Board.spawn("care");Board.spawn("care");Board.spawn("care");Board.spawn("care")');
+ assert.equal(g.state.board.filter(p=>p?.c==='comida').length,2);assert.equal(g.state.board.filter(p=>p?.c==='brinquedo').length,2);
+ solve(g);assert.equal(g.state.delivered,1);assert.equal(g.state.orders[0].q,2);assert.equal(g.run('Reforms.stage()'),1);
+ solve(g);assert.equal(g.state.delivered,2);assert.equal(g.state.orders[0].q,2);
+ solve(g);assert.equal(g.state.delivered,3);assert.equal(g.state.ch,1);assert.equal(g.run('Reforms.stage()'),3);
+});
+test('all 30 missions can be completed without forced waiting, across 12 random seasons',()=>{
+ let min=Infinity,max=0;
+ for(let trial=0;trial<12;trial++){
+  const g=boot();let spawns=0,purchases=0,sales=0;
+  for(let i=0;i<30;i++){
+   const o=g.state.orders[0];assert.ok(o);const result=solve(g);spawns+=result.spawns;purchases+=result.purchases;sales+=result.sales;
+   assert.equal(g.state.delivered,i+1);assert.equal(g.state.chapterProgress,(i+1)%3);assert.equal(g.state.ch,Math.floor((i+1)/3))
+  }
+  assert.equal(g.state.orders.length,0);assert.equal(g.run('Story.done()'),true);assert.equal(g.run('Story.pct()'),100);assert.equal(g.state.reforms.length,10);
+  assert.ok(spawns>200);min=Math.min(min,spawns);max=Math.max(max,spawns);
+  console.log('Temporada',trial+1,':',spawns,'materiais,',purchases,'recargas,',sales,'vendas; saldo',g.state.coins)
+ }
+ console.log('Faixa de materiais:',min,max)
+});
+test('incomplete orders cannot be delivered, and hint avoids overmerging reserved pieces',()=>{
+ const g=boot();g.run('S.chapterProgress=1;Orders.init();S.board[0]={c:"tecido",l:1};Board.done();Orders.deliver(0)');
+ assert.equal(g.state.chapterProgress,1);assert.equal(g.state.board[0].l,1);
+ g.run('S.board[1]={c:"tecido",l:1};Board.done()');
+ assert.equal(g.run('Board.pair()'),null);g.run('Orders.deliver(0)');assert.equal(g.state.delivered,2);
+});
+test('surprise source queue survives refresh, without losing existing pieces',()=>{
+ const g=boot();g.run('Board.spawn("workshop")');const bag=g.state.bags.workshop,s=g.state;
+ const next=boot(s);assert.deepEqual(next.state.bags.workshop,bag);next.run('Board.spawn("workshop")');assert.equal(next.state.board[1].c,bag.at(-1));assert.deepEqual(next.state.board[0],s.board[0]);
 });
 test('moving/swapping/maximum level never deletes or spends energy',()=>{
  const g=boot();g.run('S.board[0]={c:"obra",l:0}; S.board[1]={c:"tecido",l:0};S.board[2]={c:"tecido",l:1};S.board[3]={c:"tecido",l:1};Board.done()');
