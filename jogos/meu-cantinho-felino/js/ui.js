@@ -103,17 +103,17 @@ const UI={
    const mission=document.createElement('strong');mission.textContent=r.mission||'Missão do capítulo';
    const item=document.createElement('span');item.textContent=r.t+' · '+n+'/'+r.q+' · Nível '+(r.l+1);
    const reward=document.createElement('small');reward.textContent='+'+r.coins+' moedas · +'+r.stars+' estrela';
-   t.append(mission,item,reward);
+   const visual=document.createElement('small');visual.className='visual-reward';visual.textContent='Na cena: '+Reforms.reward();t.append(mission,item,visual,reward);
    const b=document.createElement('button');b.textContent=ready?'✓ Entregar':'Incompleto';b.disabled=!ready;b.onclick=()=>Orders.deliver(i);
    d.append(a,t,b);container.append(d)
   })
  },
  reform(){
   const n=Math.min(S.delivered,30),pct=Story.pct(),chapter=Story.cur();
-  $('home-chapter').textContent=Story.done()?'Casa dos Recomeços':chapter.title;
+  const room=Reforms.model();$('home-chapter').textContent=room.name;
   $('home-progress').textContent=pct+'%';
-  const stage=Reforms.stage();
-  $('reform').innerHTML=`<div class="reform-summary"><div><strong>${Story.done()?'Temporada concluída':'Progresso da aventura'}</strong><p>${n} de 30 missões · ${Math.min(S.ch,10)} de 10 capítulos</p></div><button id="view-chapters">Ver capítulos</button></div><div class="bar" role="progressbar" aria-label="Progresso da aventura" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><p class="room-state">${['Sala ainda precisa de cuidado','Entrada reforçada','Sala mais aconchegante','Sala restaurada'][stage]}</p>`;
+  const stage=room.stage;
+  $('reform').innerHTML=`<div class="reform-summary"><div><strong>${Story.done()?'Temporada concluída':'Progresso da aventura'}</strong><p>${n} de 30 missões · ${Math.min(S.ch,10)} de 10 capítulos</p></div><button id="view-chapters">Ver capítulos</button></div><div class="bar" role="progressbar" aria-label="Progresso da aventura" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><p class="room-state">${stage===3?'✓ Local completo · 3/3 melhorias':stage?('✓ '+room.last+' · '+stage+'/3 melhorias'):'Nenhuma melhoria instalada · 0/3'}</p>`;
   $('view-chapters').onclick=()=>UI.panel('cap')
  },
  open(h){
@@ -126,9 +126,9 @@ const UI={
  panel(p){
   if(Story.locked)return;
   if(p==='his'){Story.library();return}
-  if(p==='play'||p==='abr'){UI.close();$(p==='play'?'play-area':'home-area').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(p==='play'||p==='abr'){UI.close();if(p==='abr'&&Reforms.recent===null)Reforms.select(Reforms.current());$(p==='play'?'play-area':'home-area').scrollIntoView({behavior:'smooth',block:'start'});return}
   const refill=Math.min(5,S.max-S.energy),price=refill*10,large=Math.min(15,S.max-S.energy),largePrice=large*10;
-  const chapters=Story.chapters.map((c,i)=>`<article class="chapter-row ${i===S.ch?'current':''}"><div><strong>${i+1}. ${c.title}</strong><p>${i<=S.ch?c.summary:'Bloqueado'}</p></div><span>${i<S.ch?'✓':i===S.ch?'Atual':'🔒'}</span></article>`).join('');
+  const chapters=Story.chapters.map((c,i)=>`<article class="chapter-row ${i===S.ch?'current':''}"><div><strong>${i+1}. ${c.title}</strong><p>${i<=S.ch?c.summary:'Bloqueado'}</p></div><span>${i<S.ch?'✓':i===S.ch?'Atual':'🔒'}</span>${i<=Reforms.unlocked()?`<button data-room="${i}">Ver local</button>`:''}</article>`).join('');
   const P={
    cap:`<h2>Capítulos da aventura</h2><p>${S.delivered}/30 missões concluídas</p><div class="chapter-list">${chapters}</div>`,
    eve:'<h2>Eventos</h2><p>Nenhum evento ativo agora.</p>',
@@ -140,6 +140,7 @@ const UI={
   const buy=limit=>{Energy.tick();const amount=Math.min(limit,S.max-S.energy);if(amount>0&&S.coins>=amount*10){S.coins-=amount*10;Energy.add(amount);Board.done();UI.close();UI.toast('Energia recuperada: +'+amount)}};
   const b=$('buyE');if(b)b.onclick=()=>buy(refill);const more=$('buyMore');if(more)more.onclick=()=>buy(large);
   const daily=$('daily');if(daily)daily.onclick=()=>{UI.gift();UI.panel('loj')};
+  document.querySelectorAll('button[data-room]').forEach(b=>b.onclick=()=>{UI.close();Reforms.select(Number(b.dataset.room));$('home-area').scrollIntoView({behavior:'smooth',block:'start'})});
   const r=$('rst');if(r)r.onclick=()=>{if(confirm('Apagar todo o progresso?')){Save.reset();location.reload()}};
  },
  gift(){if(Story.locked)return;const d=new Date().toDateString();if(S.gift===d){UI.toast('Presente de hoje já coletado.');return}S.gift=d;S.coins+=20;Energy.add(3);Board.done();UI.toast('Presente: +20 moedas e +3 de energia!')}

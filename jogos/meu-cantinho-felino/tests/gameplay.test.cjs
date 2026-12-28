@@ -97,3 +97,26 @@ test('save migration preserves old pieces and chapter, and recalculates delivery
  const g=boot(old);assert.equal(g.state.ch,3);assert.equal(g.state.delivered,11);assert.equal(g.state.board[12].l,1);assert.equal(g.state.orders[0].c,'brinquedo');
  assert.equal(g.run('Story.locked'),false)
 });
+test('each of the 30 fulfilled missions changes the matching room and keeps previous improvements',()=>{
+ const g=boot();
+ assert.equal(g.run('ROOM_STAGES.length'),10);
+ for(let i=0;i<30;i++){
+  const r=Math.floor(i/3),stage=i%3,prior=g.run('Reforms.model('+r+','+i+')'),after=g.run('Reforms.model('+r+','+(i+1)+')');
+  assert.equal(prior.stage,stage);assert.equal(after.stage,stage+1);
+  assert.ok(after.last,'concrete named improvement');
+  assert.ok(prior.background!==after.background||after.props.length>prior.props.length,'visual difference per mission '+(i+1));
+  if(prior.background===after.background)for(const p of prior.props)assert.ok(after.props.some(a=>a.file===p.file&&a.x===p.x&&a.b===p.b),'earlier props retained');
+  // All art must exist in the project, or in the original user-provided assets.
+  for(const f of [after.background,...after.props.map(p=>p.file)])assert.ok(fs.existsSync(path.join(dir,'../assets',f)),f);
+ }
+});
+test('locked rooms cannot be opened, unlocked rooms can be revisited with persistent improvements',()=>{
+ const g=boot();assert.equal(g.run('Reforms.select(1)'),false);
+ for(let i=0;i<4;i++)solve(g);
+ assert.equal(g.state.ch,1);assert.equal(g.run('Reforms.select(0)'),true);
+ assert.equal(g.run('Reforms.model().stage'),3);
+ const last=g.run('Reforms.model().last');
+ const saved=boot(g.state);assert.equal(saved.run('Reforms.select(0)'),true);assert.equal(saved.run('Reforms.model().last'),last);
+ assert.equal(saved.run('Reforms.select(1)'),true);assert.equal(saved.run('Reforms.model().stage'),1);
+ assert.equal(saved.run('Reforms.select(2)'),false);
+});
