@@ -546,3 +546,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,475px);gap:16px;a
 .bonus-order .merge-order-content{margin:0}
 .bonus-order .bonus-note{grid-column:1/-1;margin-top:2px}
 @media(max-width:420px){.bonus-order{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr)}.bonus-order .requirement span{font-size:.57rem}.bonus-order .req-art{width:30px;height:30px}.bonus-order .merge-order-head strong{font-size:.71rem}.bonus-order .merge-order-content{gap:4px}}
+/* Reset the original three-column order grid: each request occupies one full row. */
+#orders{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;width:100%;min-width:0;align-items:stretch}
+#orders>.merge-order{width:100%;min-width:0}
+#orders .merge-order-head{min-width:0}
+#orders .merge-order-head strong{overflow-wrap:break-word}
+#orders .requirement{flex-shrink:0}
+#orders .bonus-order .requirement{flex-shrink:1}
