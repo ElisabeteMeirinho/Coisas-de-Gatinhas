@@ -22,11 +22,23 @@ const SLOTS=[
 const rewards={merge:90,encaixe:110,busca:85,trinca:120,caminho:110};
 const reward=(mode,level)=>rewards[mode]+Math.min(100,(level-1)*8);
 const DEBRIS=[{name:'Papéis velhos',x:17,y:69,size:25},{name:'Caixa rasgada',x:81,y:66,size:27},{name:'Folhas e poeira',x:42,y:86,size:24},{name:'Pano sujo',x:78,y:89,size:25}];
-const PAINTS=[{id:'original',name:'Original',color:null},{id:'rose',name:'Rosa antigo',color:'#cb8e98'},{id:'lavender',name:'Lavanda',color:'#a89ac9'},{id:'blue',name:'Azul sereno',color:'#7eafc8'},{id:'sage',name:'Verde sálvia',color:'#91b599'},{id:'cream',name:'Creme',color:'#e9d6b2'}];
-const RESTORE_COST=120;
-const blankRoom=()=>({cleaned:[],restored:false,paint:'original'});
+const STAINS=[{name:'Poeira perto da janela',x:36,y:61,size:21},{name:'Marcas no piso',x:61,y:78,size:23},{name:'Sujeira no canto',x:21,y:93,size:22}];
+const SCRUB_PASSES=3;
+const PAINTS=[{id:'original',name:'Original',color:null,price:90},{id:'rose',name:'Rosa antigo',color:'#cb8e98',price:110},{id:'lavender',name:'Lavanda',color:'#a89ac9',price:120},{id:'blue',name:'Azul sereno',color:'#7eafc8',price:120},{id:'sage',name:'Verde sálvia',color:'#91b599',price:110},{id:'cream',name:'Creme',color:'#e9d6b2',price:100}];
+const RENOVATION_COSTS={kit:80,floor:120,walls:180};
+const upgradeCost=(stage,room)=>RENOVATION_COSTS[stage]+room*20;
+const blankRoom=()=>({kit:false,cleaned:[],scrubbed:STAINS.map(()=>0),floor:false,restored:false,painted:false,paint:'original',paints:[]});
+function normalRoom(raw){
+ const r=raw||{},old=!Object.hasOwn(r,'kit'),finished=r.restored===true;
+ const cleaned=finished?DEBRIS.map((_,i)=>i):[...new Set(Array.isArray(r.cleaned)?r.cleaned.filter(x=>Number.isInteger(x)&&DEBRIS[x]):[])];
+ const paint=PAINTS.some(p=>p.id===r.paint)?r.paint:'original';
+ const scrubbed=finished||r.floor===true?STAINS.map(()=>SCRUB_PASSES):STAINS.map((_,i)=>Math.max(0,Math.min(SCRUB_PASSES,Math.floor(Number(r.scrubbed?.[i])||0))));
+ const painted=finished&&(old||r.painted===true);
+ const paints=[...new Set([...(Array.isArray(r.paints)?r.paints.filter(id=>PAINTS.some(p=>p.id===id)):[]),...(painted?[paint]:[]),...(finished&&old?['original']:[])])];
+ return {kit:finished||r.floor===true||r.kit===true||(old&&cleaned.length>0),cleaned,scrubbed,floor:finished||r.floor===true,restored:finished,painted,paint,paints};
+}
 const newState=()=>({version:1,coins:80,affection:0,unlocked:1,owned:[],placements:{},positions:{},renovation:[blankRoom(),blankRoom()],levels:Object.fromEntries(MODES.map(x=>[x,1])),rounds:{},wins:Object.fromEntries(MODES.map(x=>[x,0])),album:0,furia:false});
-function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},positions:raw.positions&&typeof raw.positions==='object'?raw.positions:{},renovation:base.renovation.map((_,i)=>{const r=raw.renovation?.[i];return {cleaned:[...new Set(Array.isArray(r?.cleaned)?r.cleaned.filter(x=>Number.isInteger(x)&&DEBRIS[x]):[])],restored:r?.restored===true,paint:PAINTS.some(p=>p.id===r?.paint)?r.paint:'original'}}),levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:Object.fromEntries(Object.entries(raw.rounds||{}).filter(([k,v])=>k==="merge"||(MODES.includes(k)&&v?.design===2)))}}
+function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},positions:raw.positions&&typeof raw.positions==='object'?raw.positions:{},renovation:base.renovation.map((_,i)=>normalRoom(raw.renovation?.[i])),levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:Object.fromEntries(Object.entries(raw.rounds||{}).filter(([k,v])=>k==="merge"||(MODES.includes(k)&&v?.design===2)))}}
 function canBuy(s,id){const t=byId(id);return !!t&&!s.owned.includes(id)&&s.coins>=t.price}
 function buy(s,id){if(!canBuy(s,id))return false;s.owned.push(id);s.coins-=byId(id).price;return true}
 function placedCount(s){return Object.keys(s.placements).length}
@@ -47,11 +59,31 @@ function placeAt(s,id,room,x,y,scale,flip){
  s.placements[room+':free-'+id]=id;s.positions[id]={room,x,y,scale,flip:flip??old?.flip??false};
  if(placedCount(s)>=2)s.furia=true;return true;
 }
-function cleanDebris(s,room,id){const r=s.renovation[room];if(!r||room>=s.unlocked||r.restored||!Number.isInteger(id)||!DEBRIS[id]||r.cleaned.includes(id))return false;r.cleaned.push(id);return true}
-function restoreRoom(s,room){const r=s.renovation[room];if(!r||room>=s.unlocked||r.restored||r.cleaned.length!==DEBRIS.length||s.coins<RESTORE_COST)return false;s.coins-=RESTORE_COST;r.restored=true;return true}
-function setPaint(s,room,id){const r=s.renovation[room];if(!r?.restored||room>=s.unlocked||!PAINTS.some(x=>x.id===id))return false;r.paint=id;return true}
-function roomProgress(s,room){const r=s.renovation[room];return r?.restored?100:r?Math.round(r.cleaned.length/(DEBRIS.length+1)*100):0}
-function expand(s){if(s.unlocked!==1||placedCount(s)<2||s.coins<250)return false;s.coins-=250;s.unlocked=2;return true}
+function roomState(s,room){return Number.isInteger(room)&&room>=0&&room<s.unlocked?s.renovation[room]:null}
+function cleaningDone(r){return !!r?.kit&&r.cleaned.length===DEBRIS.length&&r.scrubbed.every(x=>x>=SCRUB_PASSES)}
+function buyUpgrade(s,room,stage){
+ const r=roomState(s,room);if(!r||!Object.hasOwn(RENOVATION_COSTS,stage))return false;
+ const allowed=stage==='kit'?!r.kit:stage==='floor'?cleaningDone(r)&&!r.floor:r.floor&&!r.restored;
+ const cost=upgradeCost(stage,room);if(!allowed||s.coins<cost)return false;
+ s.coins-=cost;if(stage==='kit')r.kit=true;else if(stage==='floor')r.floor=true;else r.restored=true;return true
+}
+function cleanDebris(s,room,id){const r=roomState(s,room);if(!r?.kit||r.floor||!Number.isInteger(id)||!DEBRIS[id]||r.cleaned.includes(id))return false;r.cleaned.push(id);return true}
+function scrubArea(s,room,id,passes=1){const r=roomState(s,room);if(!r?.kit||r.floor||r.cleaned.length!==DEBRIS.length||!Number.isInteger(id)||!STAINS[id]||r.scrubbed[id]>=SCRUB_PASSES||!Number.isInteger(passes)||passes<1||passes>SCRUB_PASSES)return false;r.scrubbed[id]=Math.min(SCRUB_PASSES,r.scrubbed[id]+passes);return true}
+function restoreRoom(s,room){return buyUpgrade(s,room,'walls')}
+function paintCost(s,room,id){const r=roomState(s,room),p=PAINTS.find(p=>p.id===id);return !r||!p?Infinity:r.paints.includes(id)?0:p.price+room*10}
+function setPaint(s,room,id){const r=roomState(s,room),cost=paintCost(s,room,id);if(!r?.restored||!Number.isFinite(cost)||s.coins<cost)return false;s.coins-=cost;if(!r.paints.includes(id))r.paints.push(id);r.paint=id;r.painted=true;return true}
+function roomProgress(s,room){const r=s.renovation[room];if(!r)return 0;return Math.round((r.kit?5:0)+10*r.cleaned.length/DEBRIS.length+15*r.scrubbed.reduce((a,b)=>a+b,0)/(STAINS.length*SCRUB_PASSES)+(r.floor?20:0)+(r.restored?30:0)+(r.painted?20:0))}
+function nextUpgrade(s,room){
+ const r=roomState(s,room);if(!r)return null;
+ if(!r.kit)return {stage:'kit',name:'Kit de limpeza',cost:upgradeCost('kit',room),desc:'Prepare os materiais para começar a limpar.'};
+ if(r.cleaned.length<DEBRIS.length)return {stage:'clear',name:'Retirar a bagunça',cost:0,desc:(DEBRIS.length-r.cleaned.length)+' objetos ainda precisam ser retirados.'};
+ if(!cleaningDone(r))return {stage:'scrub',name:'Esfregar o piso',cost:0,desc:'Esfregue as manchas até desaparecerem.'};
+ if(!r.floor)return {stage:'floor',name:'Recuperar o piso',cost:upgradeCost('floor',room),desc:'Lixe e restaure a madeira desgastada.'};
+ if(!r.restored)return {stage:'walls',name:'Consertar as paredes',cost:upgradeCost('walls',room),desc:'Remova rachaduras, teias e pintura descascada.'};
+ if(!r.painted)return {stage:'paint',name:'Pintar o cômodo',cost:Math.min(...PAINTS.map(p=>paintCost(s,room,p.id))),desc:'Escolha a primeira cor do novo lar.'};
+ return null;
+}
+function expand(s){if(s.unlocked!==1||placedCount(s)<2||roomProgress(s,0)!==100||s.coins<250)return false;s.coins-=250;s.unlocked=2;return true}
 function win(s,mode,r){if(!MODES.includes(mode)||!r||r.rewarded||r.done||s.rounds[mode]!==r||r.level!==s.levels[mode]||!isComplete(mode,r))return 0;const amount=reward(mode,r.level);r.done=true;r.rewarded=true;r.earned=amount;s.coins+=amount;s.wins[mode]++;s.levels[mode]++;s.affection=Math.min(100,s.affection+6);return amount}
 function shuffle(a,rng=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n,rng=Math.random){return Math.floor(rng()*n)}
@@ -176,5 +208,5 @@ function pathUndo(r){if(r.done||!r.history.length)return false;r.paths=r.history
 function pathHint(r){const t=r.routes.find(v=>JSON.stringify(r.paths[v.id])!==JSON.stringify(v.solution));if(!t)return false;pathSnapshot(r);const cells=new Set(t.solution);for(const x of r.routes){if(x.id===t.id)continue;if(r.paths[x.id].some(c=>cells.has(c)))r.paths[x.id]=[x.start]}r.paths[t.id]=t.solution.slice();r.hints++;return true}
 function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level);case'trinca':return matchRound(level,rng);case'caminho':return pathRound(level,rng);default:throw Error('Modo inválido')}}
 function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.targets.length>0&&r.found.length===r.targets.length;case'trinca':return matchComplete(r);case'caminho':return pathComplete(r);default:return false}}
-return {DEBRIS,PAINTS,RESTORE_COST,cleanDebris,restoreRoom,setPaint,roomProgress,getPlacement,placeAt,MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
+return {DEBRIS,STAINS,SCRUB_PASSES,PAINTS,RENOVATION_COSTS,upgradeCost,buyUpgrade,cleanDebris,scrubArea,cleaningDone,restoreRoom,paintCost,setPaint,roomProgress,nextUpgrade,getPlacement,placeAt,MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
 });

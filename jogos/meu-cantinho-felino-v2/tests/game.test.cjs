@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),F=require('../logic.js');
 const rng=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
 function begin(s,m,l=1){s.levels[m]=l;return s.rounds[m]=F.createRound(m,l,rng(19+l))}
-test('economia, compra única, colocação válida, movimentação, desbloqueio',()=>{const s=F.newState();assert.equal(s.coins,80);assert.equal(F.buy(s,'bed'),false);s.coins=800;assert(F.buy(s,'bed'));assert.equal(s.coins,680);assert.equal(F.place(s,'bed',0,'wall1'),false);assert(F.place(s,'bed',0,'floor1'));assert(F.buy(s,'tower'));assert.equal(F.place(s,'tower',0,'floor1'),false);assert(F.place(s,'tower',0,'floor2'));assert(s.furia);assert.equal(s.coins,380);assert(F.expand(s));assert.equal(s.coins,130);assert(F.place(s,'bed',1,'floor3'));assert.equal(Object.values(s.placements).filter(x=>x==='bed').length,1);assert(F.remove(s,'bed'));assert(s.owned.includes('bed'))});
+test('economia, compra única, colocação válida, movimentação, desbloqueio',()=>{const s=F.newState();assert.equal(s.coins,80);assert.equal(F.buy(s,'bed'),false);s.coins=800;assert(F.buy(s,'bed'));assert.equal(s.coins,680);assert.equal(F.place(s,'bed',0,'wall1'),false);assert(F.place(s,'bed',0,'floor1'));assert(F.buy(s,'tower'));assert.equal(F.place(s,'tower',0,'floor1'),false);assert(F.place(s,'tower',0,'floor2'));assert(s.furia);assert.equal(s.coins,380);assert.equal(F.expand(s),false);s.renovation[0]=F.normalise({version:1,renovation:[{restored:true,paint:'original'}]}).renovation[0];assert(F.expand(s));assert.equal(s.coins,130);assert(F.place(s,'bed',1,'floor3'));assert.equal(Object.values(s.placements).filter(x=>x==='bed').length,1);assert(F.remove(s,'bed'));assert(s.owned.includes('bed'))});
 test('merge combina e entrega sem duplicar moedas',()=>{const s=F.newState(),r=begin(s,'merge');assert.equal(F.win(s,'merge',r),0);assert(F.mergeMove(r,0,1));assert(F.mergeMove(r,2,3));assert(F.mergeMove(r,1,3));assert.equal(r.grid[3].rank,3);assert(F.mergeDeliver(r));assert(F.isComplete('merge',r));assert.equal(F.win(s,'merge',r),90);assert.equal(F.win(s,'merge',r),0)});
 test('60 fases de encaixe válidas e todas as nove poses utilizadas',()=>{const poses=new Set();for(let l=1;l<=60;l++){const s=F.newState(),r=begin(s,'encaixe',l);assert.equal(F.fitPlace(r,r.pieces[0].id,-1,0,0),false);for(const p of r.pieces){poses.add(p.pose);assert(F.fitPlace(r,p.id,p.solution.x,p.solution.y,p.solution.rotation))}assert.equal(Object.keys(F.fitMap(r)).length,r.w*r.h);assert(F.win(s,'encaixe',r)>0)}assert.equal(poses.size,9)});
 test('girar, retirar, desfazer e dicas de encaixe',()=>{for(let l=1;l<=20;l++){const r=F.createRound('encaixe',l,rng(l));const p=r.pieces[0];assert(F.fitPlace(r,p.id,p.solution.x,p.solution.y,p.solution.rotation));assert(F.fitRemove(r,p.id));assert(F.fitUndo(r));assert(r.placements[p.id]);assert(F.fitUndo(r));assert(!r.placements[p.id]);let count=0;while(!F.isComplete('encaixe',r)&&count++<20)assert(F.fitHint(r));assert(F.isComplete('encaixe',r))}});
@@ -60,14 +60,30 @@ test('encaixe: gira peça instalada sem sobrepor ou retirar outra; se bloqueada 
  assert(!F.fitRotate(blocked,'A'));assert.deepEqual(blocked,before);
 });
 
-test('reforma: limpeza única, custo e pintura desbloqueada, com progresso persistente',()=>{
- const s=F.newState();assert.equal(F.roomProgress(s,0),0);assert.equal(F.restoreRoom(s,0),false);assert.equal(F.setPaint(s,0,'rose'),false);
- assert.equal(F.cleanDebris(s,0,0),true);assert.equal(F.cleanDebris(s,0,0),false);
- for(let i=1;i<4;i++)assert.equal(F.cleanDebris(s,0,i),true);
- assert.equal(F.roomProgress(s,0),80);assert.equal(F.restoreRoom(s,0),false);s.coins=200;
- assert.equal(F.restoreRoom(s,0),true);assert.equal(s.coins,80);assert.equal(F.restoreRoom(s,0),false);
- assert.equal(F.setPaint(s,0,'rose'),true);assert.equal(F.setPaint(s,0,'invalid'),false);
- const copy=F.normalise(JSON.parse(JSON.stringify(s)));assert.equal(copy.renovation[0].paint,'rose');assert.equal(F.roomProgress(copy,0),100);assert.equal(F.cleanDebris(copy,1,0),false);
+test('reforma em etapas depende de moedas, limpeza interativa e tinta, sem cobrança duplicada',()=>{
+ const s=F.newState();assert.equal(F.nextUpgrade(s,0).stage,'kit');assert.equal(F.roomProgress(s,0),0);
+ assert.equal(F.cleanDebris(s,0,0),false);assert.equal(F.scrubArea(s,0,0),false);assert.equal(F.buyUpgrade(s,0,'floor'),false);assert.equal(F.restoreRoom(s,0),false);assert.equal(F.setPaint(s,0,'rose'),false);
+ assert.equal(F.buyUpgrade(s,0,'kit'),true);assert.equal(s.coins,0);assert.equal(F.buyUpgrade(s,0,'kit'),false);assert.equal(F.roomProgress(s,0),5);
+ assert.equal(F.cleanDebris(s,0,0),true);assert.equal(F.cleanDebris(s,0,0),false);assert.equal(F.scrubArea(s,0,0),false);
+ for(let i=1;i<4;i++)assert(F.cleanDebris(s,0,i));
+ assert.equal(F.nextUpgrade(s,0).stage,'scrub');assert.equal(F.buyUpgrade(s,0,'floor'),false);
+ for(let i=0;i<3;i++){assert(F.scrubArea(s,0,i,2));assert(F.scrubArea(s,0,i));assert.equal(F.scrubArea(s,0,i),false)}
+ assert(F.cleaningDone(s.renovation[0]));assert.equal(F.roomProgress(s,0),30);assert.equal(F.nextUpgrade(s,0).stage,'floor');assert.equal(F.buyUpgrade(s,0,'floor'),false);
+ s.coins=500;assert(F.buyUpgrade(s,0,'floor'));assert.equal(s.coins,380);assert.equal(F.roomProgress(s,0),50);
+ assert(F.restoreRoom(s,0));assert.equal(s.coins,200);assert.equal(F.roomProgress(s,0),80);assert.equal(F.restoreRoom(s,0),false);assert.equal(F.nextUpgrade(s,0).stage,'paint');
+ assert(F.setPaint(s,0,'rose'));assert.equal(s.coins,90);assert.equal(F.roomProgress(s,0),100);assert.equal(F.nextUpgrade(s,0),null);
+ assert(F.setPaint(s,0,'rose'));assert.equal(s.coins,90);assert(F.setPaint(s,0,'original'));assert.equal(s.coins,0);assert(F.setPaint(s,0,'rose'));assert.equal(s.coins,0);assert.equal(F.setPaint(s,0,'blue'),false);assert.equal(F.setPaint(s,0,'invalid'),false);
+ const copy=F.normalise(JSON.parse(JSON.stringify(s)));assert.equal(copy.renovation[0].paint,'rose');assert.equal(F.roomProgress(copy,0),100);assert.equal(F.paintCost(copy,0,'rose'),0);assert.equal(F.cleanDebris(copy,1,0),false);
+});
+test('migração: reformas e cores anteriores preservadas, limpeza parcial não é perdida',()=>{
+ const s=F.normalise({version:1,coins:326,owned:['bed'],renovation:[{cleaned:[0,1,2,3],restored:true,paint:'cream'},{cleaned:[2],restored:false,paint:'original'}],unlocked:2});
+ assert.equal(s.coins,326);assert.equal(F.roomProgress(s,0),100);assert.equal(s.renovation[0].paint,'cream');assert.equal(F.paintCost(s,0,'cream'),0);assert.equal(F.paintCost(s,0,'rose'),110);assert.equal(s.renovation[1].kit,true);assert.deepEqual(s.renovation[1].cleaned,[2]);
+ assert.equal(F.upgradeCost('floor',1),140);assert(s.owned.includes('bed'));
+});
+test('vitórias em minijogos financiam reforma inteira sem criar ou duplicar moedas',()=>{
+ const s=F.newState();assert(F.buyUpgrade(s,0,'kit'));for(let i=0;i<4;i++)assert(F.cleanDebris(s,0,i));for(let i=0;i<3;i++)assert(F.scrubArea(s,0,i,3));
+ let earned=0;for(let i=0;i<5;i++){const r=begin(s,'merge',i+1);r.delivered=true;earned+=F.win(s,'merge',r);assert.equal(F.win(s,'merge',r),0)}
+ assert.equal(s.coins,earned);assert(F.buyUpgrade(s,0,'floor'));assert(F.buyUpgrade(s,0,'walls'));assert(F.setPaint(s,0,'cream'));assert.equal(s.coins,earned-400);assert.equal(F.roomProgress(s,0),100)
 });
 test('móveis livres mantêm compras antigas e movem, redimensionam e espelham um único objeto',()=>{
  const s=F.normalise({version:1,coins:900,owned:['bed','bridge'],placements:{'0:floor1':'bed'},furia:true});
