@@ -1,6 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.Felino=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const MODES=['merge','encaixe','busca','album','caca','logica'];
+const MODES=['merge','encaixe','busca','trinca','caminho'];
 const CATALOG=[
  {id:'bed',name:'Caminha',price:120,art:0,kind:'floor',size:39,desc:'Um sono macio para Suspiro.'},
  {id:'tower',name:'Arranhador',price:300,art:1,kind:'floor',size:47,desc:'Pular, escalar e afiar as garrinhas.'},
@@ -19,17 +19,17 @@ const SLOTS=[
  {id:'floor3',x:25,y:78,kind:'floor'},{id:'floor4',x:73,y:78,kind:'floor'},
  {id:'floor5',x:46,y:91,kind:'floor'}
 ];
-const rewards={merge:90,encaixe:110,busca:85,album:100,caca:80,logica:120};
+const rewards={merge:90,encaixe:110,busca:85,trinca:120,caminho:110};
 const reward=(mode,level)=>rewards[mode]+Math.min(100,(level-1)*8);
 const newState=()=>({version:1,coins:80,affection:0,unlocked:1,owned:[],placements:{},levels:Object.fromEntries(MODES.map(x=>[x,1])),rounds:{},wins:Object.fromEntries(MODES.map(x=>[x,0])),album:0,furia:false});
-function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:raw.rounds||{}}}
+function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:Object.fromEntries(Object.entries(raw.rounds||{}).filter(([k,v])=>k==="merge"||(MODES.includes(k)&&v?.design===2)))}}
 function canBuy(s,id){const t=byId(id);return !!t&&!s.owned.includes(id)&&s.coins>=t.price}
 function buy(s,id){if(!canBuy(s,id))return false;s.owned.push(id);s.coins-=byId(id).price;return true}
 function placedCount(s){return Object.keys(s.placements).length}
 function place(s,id,room,slot){const t=byId(id),p=SLOTS.find(x=>x.id===slot);if(!t||!s.owned.includes(id)||!p||p.kind!==t.kind||room<0||room>=s.unlocked)return false;const dest=room+':'+slot; if(s.placements[dest]&&s.placements[dest]!==id)return false;for(const [k,v] of Object.entries(s.placements))if(v===id)delete s.placements[k];s.placements[dest]=id;if(placedCount(s)>=2)s.furia=true;return true}
 function remove(s,id){for(const [k,v] of Object.entries(s.placements))if(v===id){delete s.placements[k];return true}return false}
 function expand(s){if(s.unlocked!==1||placedCount(s)<2||s.coins<250)return false;s.coins-=250;s.unlocked=2;return true}
-function win(s,mode,r){if(!MODES.includes(mode)||!r||r.rewarded||r.done||s.rounds[mode]!==r||r.level!==s.levels[mode]||!isComplete(mode,r))return 0;const amount=reward(mode,r.level);r.done=true;r.rewarded=true;r.earned=amount;s.coins+=amount;s.wins[mode]++;s.levels[mode]++;s.affection=Math.min(100,s.affection+6);if(mode==='album')s.album++;return amount}
+function win(s,mode,r){if(!MODES.includes(mode)||!r||r.rewarded||r.done||s.rounds[mode]!==r||r.level!==s.levels[mode]||!isComplete(mode,r))return 0;const amount=reward(mode,r.level);r.done=true;r.rewarded=true;r.earned=amount;s.coins+=amount;s.wins[mode]++;s.levels[mode]++;s.affection=Math.min(100,s.affection+6);return amount}
 function shuffle(a,rng=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n,rng=Math.random){return Math.floor(rng()*n)}
 function base(level){return {level,done:false,rewarded:false}}
@@ -40,37 +40,97 @@ function mergeDeliver(r){if(r.done)return false;const i=r.grid.findIndex(x=>x&&x
 const coordKey=(x,y)=>x+','+y;
 function norm(a){const mx=Math.min(...a.map(c=>c[0])),my=Math.min(...a.map(c=>c[1]));return a.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])}
 function rotate(shape,turn=1){let a=shape.map(x=>x.slice());for(let i=0;i<((turn%4+4)%4);i++)a=norm(a.map(([x,y])=>[-y,x]));return norm(a)}
-const layouts=[
- ['AABB','ACCB','DCEE','DDEE'],
- ['AAAB','CAAB','CCDD','EEDD'],
- ['AABBB','ACCDD','ECCDF','EEFFF'],
- ['AAABB','ACCDB','ECCDD','EEFFF']
+// A pose is one coherent cat-shaped piece, not individual colored cells.
+const POSES=[
+ {name:'Camarão',shape:[[0,0],[1,0],[0,1],[0,2],[1,2]],art:0,color:'#dfc9b7'},
+ {name:'Pãozinho',shape:[[0,0],[1,0]],art:1,color:'#936d64'},
+ {name:'Barriguinha',shape:[[0,0],[1,0],[0,1],[1,1]],art:2,color:'#e8ab6d'},
+ {name:'Superman',shape:[[0,0],[1,0],[2,0]],art:3,color:'#e1d8ca'},
+ {name:'Sapinho',shape:[[0,0],[1,0],[2,0],[1,1]],art:4,color:'#d7ae88'},
+ {name:'Contorcionista',shape:[[0,0],[0,1],[1,1],[1,2]],art:5,color:'#a68c82'},
+ {name:'Rosquinha',shape:[[0,0],[1,0],[0,1],[1,1]],art:6,color:'#e9b277'},
+ {name:'Espaguete',shape:[[0,0],[1,0],[2,0],[3,0]],art:7,color:'#9b827e'},
+ {name:'Vergonhinha',shape:[[0,0],[0,1],[1,1]],art:8,color:'#e4d3c1'}
 ];
+function bounds(shape){return {w:Math.max(...shape.map(p=>p[0]))+1,h:Math.max(...shape.map(p=>p[1]))+1}}
 function fitRound(level,rng=Math.random){
- const options=level<=2?[0,1]:[2,3],lines=layouts[options[(level-1)%options.length]],h=lines.length,w=lines[0].length,groups={};for(let y=0;y<h;y++)for(let x=0;x<w;x++){const k=lines[y][x];(groups[k]??=[]).push([x,y])}
- const pieces=Object.entries(groups).map(([id,a],i)=>({id,cat:i%2,shape:norm(a),rotation:rand(4,rng),solution:{x:Math.min(...a.map(p=>p[0])),y:Math.min(...a.map(p=>p[1])),rotation:0}}));return {...base(level),w,h,pieces:shuffle(pieces,rng),placements:{},moves:0};
+ const w=level<3?4:level<8?5:6,h=level<3?4:level<8?5:level<15?5:6;
+ const filled=Array(w*h).fill(false), pieces=[], counts=Array(POSES.length).fill(0);let attempts=0;
+ const variations=POSES.flatMap((p,k)=>{const seen=new Set();return [0,1,2,3].flatMap(rotation=>{const sh=rotate(p.shape,rotation),key=JSON.stringify(sh);if(seen.has(key))return [];seen.add(key);return [{k,rotation,sh}]})});
+ function solve(){
+  if(++attempts>45000)return false;
+  const next=filled.indexOf(false);if(next===-1)return pieces.length>=3;
+  let x0=next%w,y0=Math.floor(next/w);
+  const choices=shuffle(variations,rng).sort((a,b)=>counts[a.k]-counts[b.k]||((level>2?(b.sh.length-a.sh.length):0)));
+  for(const {k,rotation,sh} of choices){if(counts[k]>=2)continue;
+    for(const [sx,sy] of sh){const x=x0-sx,y=y0-sy,cells=sh.map(([dx,dy])=>[x+dx,y+dy]);if(cells.some(([xx,yy])=>xx<0||xx>=w||yy<0||yy>=h||filled[yy*w+xx]))continue;
+      for(const [xx,yy] of cells)filled[yy*w+xx]=true;
+      counts[k]++;pieces.push({pose:k,solution:{x,y,rotation}});
+      if(solve())return true;
+      pieces.pop();counts[k]--;for(const [xx,yy] of cells)filled[yy*w+xx]=false;
+    }
+  }return false;
+ }
+ if(!solve())throw Error('Não foi possível gerar um encaixe válido');
+ const tokens=pieces.map((piece,i)=>({...piece,id:String.fromCharCode(65+i),shape:POSES[piece.pose].shape.map(c=>c.slice()),rotation:rand(4,rng)}));
+ return {...base(level),design:2,w,h,pieces:shuffle(tokens,rng),placements:{},moves:0,history:[],hints:0,theme:(level-1)%4};
 }
 function cellsOf(p,placement){return rotate(p.shape,placement.rotation).map(([x,y])=>[x+placement.x,y+placement.y])}
 function fitMap(r,exclude){const m={};for(const p of r.pieces){if(p.id===exclude||!r.placements[p.id])continue;for(const a of cellsOf(p,r.placements[p.id]))m[coordKey(...a)]=p.id}return m}
-function fitPlace(r,id,x,y,rotation){if(r.done)return false;const p=r.pieces.find(p=>p.id===id);if(!p)return false;const pos={x,y,rotation},taken=fitMap(r,id),cells=cellsOf(p,pos);if(cells.some(([x,y])=>x<0||x>=r.w||y<0||y>=r.h||taken[coordKey(x,y)]))return false;r.placements[id]=pos;r.moves++;return true}
-function fitHint(r){const p=r.pieces.find(p=>JSON.stringify(r.placements[p.id])!==JSON.stringify(p.solution));if(!p)return false;const desired=cellsOf(p,p.solution).map(c=>coordKey(...c)),taken=fitMap(r,p.id);for(const pos of desired)if(taken[pos])delete r.placements[taken[pos]];r.placements[p.id]={...p.solution};p.rotation=0;return true}
-const hiddenPositions=[[9,41],[72,18],[79,47],[48,60],[17,83],[80,84],[45,37],[62,72],[22,25],[90,32],[8,67],[52,90]];
-function hiddenRound(level,rng=Math.random){let count=Math.min(9,5+Math.floor((level-1)/2));return {...base(level),targets:shuffle(hiddenPositions,rng).slice(0,count).map(([x,y],i)=>({x,y,cat:i%2,size:level>3?18:21})),found:[]}}
+function fitSnapshot(r){r.history??=[];r.history.push({placements:JSON.parse(JSON.stringify(r.placements)),rotations:r.pieces.map(p=>p.rotation)});if(r.history.length>60)r.history.shift()}
+function fitPlace(r,id,x,y,rotation){if(r.done)return false;const p=r.pieces.find(p=>p.id===id);if(!p)return false;const pos={x,y,rotation},taken=fitMap(r,id),cells=cellsOf(p,pos);if(cells.some(([x,y])=>x<0||x>=r.w||y<0||y>=r.h||taken[coordKey(x,y)]))return false;fitSnapshot(r);r.placements[id]=pos;p.rotation=rotation;r.moves++;return true}
+function fitRemove(r,id){if(r.done||!r.placements[id])return false;fitSnapshot(r);delete r.placements[id];return true}
+function fitUndo(r){if(r.done||!r.history?.length)return false;const prev=r.history.pop();r.placements=prev.placements;r.pieces.forEach((p,i)=>p.rotation=prev.rotations[i]);return true}
+function fitHint(r){if(r.done)return false;const p=r.pieces.find(p=>JSON.stringify(r.placements[p.id])!==JSON.stringify(p.solution));if(!p)return false;fitSnapshot(r);const desired=cellsOf(p,p.solution).map(c=>coordKey(...c)),taken=fitMap(r,p.id);for(const pos of desired)if(taken[pos])delete r.placements[taken[pos]];r.placements[p.id]={...p.solution};p.rotation=p.solution.rotation;r.hints++;return true}
+// Hotspots, authored against original illustrated scenes. Coordinates are percentages of the art.
+const HIDDEN_SCENES=[{"name":"Cantinho das mantinhas","image":"esconderijo-mantas.webp","ratio":0.9248251748251748,"targets":[[19.47,13.81,8.7,8.74,"Entre as mantas"],[32.33,34.88,5.67,5.94,"No arranhador"],[69.09,32.17,11.34,6.99,"Na estante"],[15.22,45.02,8.51,5.86,"Na cesta"],[32.61,54.63,7.56,5.07,"Na caixa"],[47.73,62.94,8.03,3.76,"Atrás da almofada"],[76.65,61.98,6.14,6.12,"No túnel"],[93.1,57.69,6.52,7.69,"Atrás da cortina"]]},{"name":"Sala de brincadeiras","image":"esconderijo-sala.webp","ratio":0.75,"targets":[[73.66,10.91,8.66,4.42,"No cubículo"],[18.05,20.3,12.43,4.83,"Entre mantas"],[40.61,28.45,7.09,4.97,"Atrás do arranhador"],[70.9,35.98,8.75,4.97,"Entre os livros"],[91.16,30.66,8.84,5.52,"Atrás da cortina"],[19.15,43.85,11.33,4.01,"Atrás da almofada"],[51.29,52.56,9.67,3.8,"Na cesta"],[55.43,66.44,7.55,5.18,"No túnel"],[9.3,65.26,10.59,5.11,"Na caixa"],[85.08,89.09,14.27,7.8,"No cobertor"]]},{"name":"Jardim de inverno","image":"esconderijo-jardim.webp","ratio":0.75,"targets":[[17.68,8.98,8.84,6.08,"Entre as folhas"],[76.43,12.29,8.56,4.56,"No arranhador"],[15.01,32.8,8.66,8.63,"Na janela"],[39.59,37.09,6.91,6.22,"Atrás do vaso"],[30.11,45.65,7.83,3.94,"Na caixa"],[71.55,41.64,9.58,9.53,"Nas almofadas"],[86.83,49.72,6.26,7.73,"Atrás do vaso"],[78.18,67.2,11.6,7.11,"Ao lado do regador"],[31.68,71.34,9.85,4.35,"Na cesta"],[61.51,79.28,6.45,6.15,"No túnel"]]}];
+function hiddenRound(level){const scene=(level-1)%HIDDEN_SCENES.length;return {...base(level),design:2,scene,targets:HIDDEN_SCENES[scene].targets.map((a,i)=>({x:a[0],y:a[1],w:a[2],h:a[3],name:a[4]||'Gatinha '+(i+1)})),found:[],hints:0}}
 function findCat(r,i){if(r.done||!r.targets[i]||r.found.includes(i))return false;r.found.push(i);return true}
-function jigsawRound(level,rng=Math.random){const n=level<=2?3:level<=5?4:5;return {...base(level),n,order:shuffle(Array.from({length:n*n},(_,i)=>i),rng),placed:Array(n*n).fill(false),moves:0}}
-function puzzlePlace(r,piece,slot){if(r.done||piece!==slot||!r.order.includes(piece)||r.placed[piece])return false;r.placed[piece]=true;r.moves++;return true}
-function chaseRound(level,rng=Math.random){return {...base(level),goal:Math.min(16,8+level-1),caught:0,remaining:40,started:false,failed:false,toys:randomToys(rng)}}
-function randomToys(rng=Math.random){return shuffle([[17,58],[63,58],[28,77],[80,78],[42,88],[10,88],[65,90]],rng).slice(0,4).map(([x,y],i)=>({x,y,art:[3,7,8][rand(3,rng)]}))}
-function catchToy(r,index,rng=Math.random){if(r.done||!r.started||r.failed||r.remaining<=0||!r.toys[index])return false;r.caught++;r.toys=randomToys(rng);return true}
-function chaseTick(r){if(!r.started||r.failed||r.done)return false;r.remaining=Math.max(0,r.remaining-1);if(!r.remaining&&r.caught<r.goal)r.failed=true;return true}
-const patterns5=[['01110','10101','11111','10001','01110'],['01010','11111','11111','01110','00100'],['10001','11011','11111','01110','00100'],['00100','01110','11111','00100','00100']];
-const patterns7=[['0011100','0100010','1100011','1000001','1010101','0100010','0011100'],['0010100','0111110','1111111','1111111','0111110','0011100','0001000']];
-function clues(a){const out=[];let n=0;for(const x of a){if(x===1||x==='1')n++;else if(n){out.push(n);n=0}}if(n)out.push(n);return out.length?out:[0]}
-function logicRound(level){const list=level<=3?patterns5:patterns7,p=list[(level-1)%list.length],n=p.length;const solution=p.map(s=>Array.from(s,Number));return {...base(level),n,solution,grid:Array.from({length:n},()=>Array(n).fill(0)),rows:solution.map(clues),cols:Array.from({length:n},(_,x)=>clues(solution.map(a=>a[x])))}}
-function logicToggle(r,x,y,mark=1){if(r.done||!r.grid[y]||r.grid[y][x]===undefined)return false;r.grid[y][x]=r.grid[y][x]===mark?0:mark;return true}
-function logicHint(r){for(let y=0;y<r.n;y++)for(let x=0;x<r.n;x++)if((r.grid[y][x]===1?1:0)!==r.solution[y][x]){r.grid[y][x]=r.solution[y][x]===1?1:2;return true}return false}
-function logicCorrect(r){return r.rows.every((a,y)=>JSON.stringify(a)===JSON.stringify(clues(r.grid[y])))&&r.cols.every((a,x)=>JSON.stringify(a)===JSON.stringify(clues(r.grid.map(row=>row[x]))))}
-function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level,rng);case'album':return jigsawRound(level,rng);case'caca':return chaseRound(level,rng);case'logica':return logicRound(level);default:throw Error('Modo inválido')}}
-function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.found.length===r.targets.length;case'album':return r.placed.every(Boolean);case'caca':return r.caught>=r.goal;case'logica':return logicCorrect(r);default:return false}}
-return {MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,fitMap,fitPlace,fitHint,cellsOf,findCat,puzzlePlace,catchToy,chaseTick,logicToggle,logicHint,logicCorrect,clues};
+// Six different objects, stable boards, no rewards for invalid swaps.
+const MATCH_ART=[3,7,8,4,0,6];
+const MATCH_NAMES=['Novelo','Ratinho','Varetinha','Comedouro','Caminha','Cestinha'];
+const adjacent=(a,b,n)=>Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<n*n&&b<n*n&&Math.abs(a%n-b%n)+Math.abs(Math.floor(a/n)-Math.floor(b/n))===1;
+function matchRuns(grid,n){const runs=[];for(let y=0;y<n;y++){for(let x=0;x<n;){const value=grid[y*n+x];let end=x+1;while(end<n&&grid[y*n+end]===value)end++;if(value!==null&&end-x>=3)runs.push({axis:'row',cells:Array.from({length:end-x},(_,k)=>y*n+x+k)});x=end}}
+ for(let x=0;x<n;x++){for(let y=0;y<n;){const value=grid[y*n+x];let end=y+1;while(end<n&&grid[end*n+x]===value)end++;if(value!==null&&end-y>=3)runs.push({axis:'col',cells:Array.from({length:end-y},(_,k)=>(y+k)*n+x)});y=end}}return runs}
+function matchHint(r){for(let a=0;a<r.grid.length;a++)for(const b of [a+1,a+r.n]){if(!adjacent(a,b,r.n)||r.grid[a]===r.grid[b])continue;const g=r.grid.slice();[g[a],g[b]]=[g[b],g[a]];if(matchRuns(g,r.n).length)return [a,b]}return null}
+function matchBoard(n,rng){for(let retry=0;retry<100;retry++){const grid=[];for(let i=0;i<n*n;i++){const allowed=[0,1,2,3,4,5].filter(v=>!(i%n>=2&&grid[i-1]===v&&grid[i-2]===v)&&!(i>=2*n&&grid[i-n]===v&&grid[i-2*n]===v));grid.push(allowed[rand(allowed.length,rng)])}if(matchHint({grid,n}))return grid}
+ // Always solvable illustrative pattern if a pathological random source fails.
+ const grid=Array.from({length:n*n},(_,i)=>(Math.floor(i/n)*2+i%n)%6);grid[0]=0;grid[1]=1;grid[2]=0;grid[n+1]=0;return grid}
+function matchRound(level,rng=Math.random){const n=level<8?6:7,types=shuffle([0,1,2,3,4,5],rng).slice(0,level<5?2:3);const goals=Object.fromEntries(types.map((t,i)=>[t,Math.min(18,7+Math.floor(level/2)+(i===0?2:0))]));return {...base(level),design:2,n,grid:matchBoard(n,rng),special:Array(n*n).fill(null),goals,counts:Object.fromEntries(types.map(t=>[t,0])),moves:Math.min(30,20+Math.floor(level/3)),failed:false,combo:0,lastCleared:0,shuffled:false}}
+function matchComplete(r){return Object.keys(r.goals).every(k=>(r.counts[k]||0)>=r.goals[k])}
+function matchMove(r,a,b,rng=Math.random){if(r.done||r.failed||r.moves<=0||!adjacent(a,b,r.n)||r.grid[a]===r.grid[b])return false;
+ const g=r.grid.slice(),sp=r.special.slice();[g[a],g[b]]=[g[b],g[a]];[sp[a],sp[b]]=[sp[b],sp[a]];let runs=matchRuns(g,r.n);if(!runs.length)return false;
+ r.moves--;r.combo=0;r.lastCleared=0;r.shuffled=false;const n=r.n;
+ while(runs.length&&r.combo<50){r.combo++;const clear=new Set(runs.flatMap(v=>v.cells)),create=new Map();
+   for(const run of runs)if(run.cells.length>=4){const chosen=run.cells.includes(b)&&r.combo===1?b:run.cells[Math.floor(run.cells.length/2)];if(!sp[chosen])create.set(chosen,run.axis)}
+   const queue=[...clear];for(let j=0;j<queue.length;j++){const i=queue[j],axis=sp[i];if(!axis)continue;const extra=Array.from({length:n},(_,k)=>axis==='row'?Math.floor(i/n)*n+k:k*n+i%n);for(const q of extra)if(!clear.has(q)){clear.add(q);queue.push(q)}}
+   for(const i of clear){if(create.has(i)){sp[i]=create.get(i);continue}const type=g[i];if(type!==null&&Object.hasOwn(r.goals,type))r.counts[type]++;g[i]=null;sp[i]=null;r.lastCleared++}
+   for(let x=0;x<n;x++){let write=n-1;for(let y=n-1;y>=0;y--){const i=y*n+x;if(g[i]!==null){g[write*n+x]=g[i];sp[write*n+x]=sp[i];write--}}while(write>=0){g[write*n+x]=rand(6,rng);sp[write*n+x]=null;write--}}
+   runs=matchRuns(g,n);
+ }
+ r.grid=g;r.special=sp;if(!matchComplete(r)&&r.moves===0)r.failed=true;
+ if(!r.failed&&!matchComplete(r)&&(!matchHint(r)||runs.length)){r.grid=matchBoard(n,rng);r.special=Array(n*n).fill(null);r.shuffled=true}
+ return true;
+}
+// Construct the genuine route solution first; obstacles and endpoints are derived from it.
+const PATH_COLORS=['#c65f80','#518bb9','#d39b38','#68915d','#9673b5'];
+function pathRound(level,rng=Math.random){
+ const n=level<4?5:level<10?6:7,pairs=level<4?3:level<10?4:5;
+ const indexes=Array.from({length:n*n},(_,i)=>{const y=Math.floor(i/n),x=y%2===0?i%n:n-1-i%n;return [x,y]});
+ const rotation=rand(4,rng),flip=rng()<.5;const transformed=indexes.map(([x,y])=>{if(flip)x=n-1-x;for(let z=0;z<rotation;z++)[x,y]=[n-1-y,x];return y*n+x});
+ const blocked=[],routes=[],lengths=Array(pairs).fill(4);const obstacleCount=pairs-1;for(let left=n*n-obstacleCount-pairs*4;left>0;left--)lengths[rand(pairs,rng)]++;
+ let offset=0;for(let i=0;i<pairs;i++){let sol=transformed.slice(offset,offset+lengths[i]);if(rng()<.5)sol=sol.reverse();offset+=lengths[i];routes.push({id:i,start:sol[0],end:sol.at(-1),solution:sol});if(i<pairs-1)blocked.push(transformed[offset++])}
+ return {...base(level),design:2,n,blocked,routes:shuffle(routes,rng),paths:Object.fromEntries(routes.map(t=>[t.id,[t.start]])),history:[],requireFill:level>=4,hints:0};
+}
+function pathComplete(r){return r.routes.every(t=>r.paths[t.id].at(-1)===t.end)&&(!r.requireFill||r.routes.reduce((sum,t)=>sum+r.paths[t.id].length,0)===r.n*r.n-r.blocked.length)}
+function pathSnapshot(r){r.history.push(JSON.parse(JSON.stringify(r.paths)));if(r.history.length>100)r.history.shift()}
+function pathCurrent(r,i){const route=r.routes.find(t=>r.paths[t.id].includes(i));return route?route.id:null}
+function pathStep(r,id,cell){if(r.done||!Number.isInteger(cell)||cell<0||cell>=r.n*r.n||r.blocked.includes(cell))return false;const t=r.routes.find(p=>p.id===id),path=r.paths[id];if(!t||!path)return false;const old=path.indexOf(cell);if(old>=0){if(old===path.length-1)return false;pathSnapshot(r);r.paths[id]=path.slice(0,old+1);return true}
+ if(path.at(-1)===t.end||!adjacent(path.at(-1),cell,r.n)||r.routes.some(v=>v.id!==id&&(v.start===cell||v.end===cell||r.paths[v.id].includes(cell))))return false;
+ pathSnapshot(r);path.push(cell);return true}
+function pathUndo(r){if(r.done||!r.history.length)return false;r.paths=r.history.pop();return true}
+function pathHint(r){const t=r.routes.find(v=>JSON.stringify(r.paths[v.id])!==JSON.stringify(v.solution));if(!t)return false;pathSnapshot(r);const cells=new Set(t.solution);for(const x of r.routes){if(x.id===t.id)continue;if(r.paths[x.id].some(c=>cells.has(c)))r.paths[x.id]=[x.start]}r.paths[t.id]=t.solution.slice();r.hints++;return true}
+function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level);case'trinca':return matchRound(level,rng);case'caminho':return pathRound(level,rng);default:throw Error('Modo inválido')}}
+function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.targets.length>0&&r.found.length===r.targets.length;case'trinca':return matchComplete(r);case'caminho':return pathComplete(r);default:return false}}
+return {MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
 });
