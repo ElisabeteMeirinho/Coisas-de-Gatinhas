@@ -79,3 +79,14 @@
 .fit-tray{flex-wrap:wrap;justify-content:center;overflow:visible}
 .fit-cat{flex:1 0 auto;max-width:176px}
 .match-tile{touch-action:none}
+
+/* Match-three pieces move independently of the square wells. */
+.match-board{overflow:hidden;isolation:isolate}
+.match-tile{overflow:visible;transition:background .13s,box-shadow .13s}
+.match-piece{display:block;position:relative;width:100%;height:100%;pointer-events:none;will-change:transform,opacity}
+.match-board.is-animating .match-tile{cursor:wait;touch-action:none;pointer-events:none}
+.match-tile.moving{z-index:4}
+.match-tile.clearing{z-index:3;background:#ffe4a1;box-shadow:inset 0 0 0 2px #edbf62,0 0 12px #ffe193}
+.match-tile.invalid{background:#f3c4b9;box-shadow:inset 0 0 0 2px #c77b70}
+.match-board.is-animating .match-piece{z-index:2}
+#match-note{min-height:2.5em}

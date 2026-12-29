@@ -11,3 +11,39 @@ test('trinca premia metas, controla limite e peças especiais',()=>{const s=F.ne
 test('60 caminhos têm soluções completas, obstáculos e pares únicos',()=>{for(let i=1;i<=60;i++){const s=F.newState(),r=begin(s,'caminho',i);assert(r.blocked.length);const p=r.routes[0];assert(!F.pathStep(r,p.id,r.blocked[0]));for(const t of r.routes)for(const c of t.solution.slice(1))assert(F.pathStep(r,t.id,c));assert(F.pathComplete(r));assert(F.win(s,'caminho',r)>0);assert.equal(F.win(s,'caminho',r),0)}});
 test('caminho não cruza outros pares e suporta volta, desfazer e dica',()=>{const r=F.createRound('caminho',6,rng(12)),p=r.routes[0];assert(F.pathStep(r,p.id,p.solution[1]));assert(F.pathStep(r,p.id,p.start));assert.equal(r.paths[p.id].length,1);assert(F.pathUndo(r));assert.equal(r.paths[p.id].length,2);assert(!F.pathStep(r,p.id,r.routes[1].start));while(!F.pathComplete(r))assert(F.pathHint(r));assert(F.pathComplete(r))});
 test('progresso antigo, moedas e compras preservados; minijogos atualizados migram apenas partidas',()=>{const old={...F.newState(),coins:250,owned:['bed'],placements:{'0:floor1':'bed'},levels:{encaixe:4,busca:3,album:2},wins:{encaixe:3,album:1},rounds:{encaixe:{level:4,pieces:[]},busca:{level:3,targets:[]},album:{level:2}}};const s=F.normalise(JSON.parse(JSON.stringify(old)));assert.equal(s.coins,250);assert.equal(s.placements['0:floor1'],'bed');assert.equal(s.levels.encaixe,4);assert.equal(s.wins.album,1);assert.equal(s.rounds.encaixe,undefined);assert.equal(s.rounds.busca,undefined);assert.equal(s.levels.trinca,1);assert.equal(F.MODES.length,5);const r=begin(s,'busca',1);assert(F.findCat(r,0));assert.deepEqual(F.normalise(JSON.parse(JSON.stringify(s))).rounds.busca.found,[0]);assert.equal(F.normalise({version:2}).coins,80)});
+test('trinca: animação reproduz troca, remoção, gravidade e cascatas sem alterar o resultado',()=>{
+ let cascades=0,falls=0;
+ for(let seed=1;seed<=120;seed++){
+  const r=F.createRound('trinca',seed,rng(seed)),initial=structuredClone(r),[a,b]=F.matchHint(r),frames=[];
+  const expected=structuredClone(r);assert(F.matchMove(expected,a,b,rng(seed*71)));
+  assert(F.matchMove(r,a,b,rng(seed*71),frames));assert.deepEqual(r,expected);
+  assert.equal(frames[0].kind,'swap');assert.equal(frames[0].grid[a],initial.grid[b]);assert.equal(frames[0].grid[b],initial.grid[a]);
+  assert.equal(frames[0].moves,initial.moves-1);
+  let before=frames[0];
+  for(const f of frames.slice(1)){
+   if(f.kind==='clear'){
+    assert(F.matchRuns(before.grid,r.n).length>0);
+    assert(f.removed.length>0);for(const i of f.removed)assert.equal(f.grid[i],null);
+    if(f.combo>1)cascades++;
+   }
+   if(f.kind==='fall'){
+    falls++;assert.equal(before.kind,'clear');assert.equal(f.origins.length,r.n*r.n);
+    for(let i=0;i<f.grid.length;i++){
+     const y=Math.floor(i/r.n),origin=f.origins[i];assert(Number.isInteger(origin)&&origin<=y);
+     if(origin>=0){const k=origin*r.n+i%r.n;assert.notEqual(before.grid[k],null);assert.equal(f.grid[i],before.grid[k]);assert.equal(f.special[i],before.special[k])}
+     else{assert(f.grid[i]>=0&&f.grid[i]<6);assert.equal(f.special[i],null)}
+    }
+    assert(f.grid.every(v=>v!==null));
+   }
+   before=f;
+  }
+  assert.deepEqual(frames.at(-1).grid,r.grid);assert.deepEqual(frames.at(-1).special,r.special);assert.deepEqual(frames.at(-1).counts,r.counts);
+ }
+ assert(cascades>0);assert(falls>=120);
+});
+test('trinca: troca inválida não altera as peças, contadores ou etapas de animação',()=>{
+ const r=F.createRound('trinca',1,rng(17)),before=structuredClone(r),frames=[];
+ let invalid=null;
+ for(let i=0;i<r.grid.length&&!invalid;i++)for(const j of [i+1,i+r.n]){if(!F.adjacent(i,j,r.n)||r.grid[i]===r.grid[j])continue;const g=r.grid.slice();[g[i],g[j]]=[g[j],g[i]];if(!F.matchRuns(g,r.n).length){invalid=[i,j];break}}
+ assert(invalid);assert(!F.matchMove(r,...invalid,rng(8),frames));assert.deepEqual(r,before);assert.deepEqual(frames,[]);
+});

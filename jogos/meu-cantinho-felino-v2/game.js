@@ -3,12 +3,12 @@ const F=window.Felino, KEY='mcf_cozy_preview_v1', $=s=>document.querySelector(s)
 let S;
 try{S=F.normalise(JSON.parse(localStorage.getItem(KEY)))}catch{S=F.newState()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{notify('Não foi possível salvar neste navegador.')}};
-let page='home',room=0,storeItem='bed',editItem=null,activeMode='merge',selection=null,hintKey=null,catPose=0,toastTimer,catTimer,searchZoom=1,pathDrag=null,fitDrag=null,matchDrag=null,suppressClickUntil=0;
+let page='home',room=0,storeItem='bed',editItem=null,activeMode='merge',selection=null,hintKey=null,catPose=0,toastTimer,catTimer,searchZoom=1,pathDrag=null,fitDrag=null,matchDrag=null,suppressClickUntil=0,matchBusy=false,matchEpoch=0;
 const gameInfo={
  merge:{name:'Merge Felino',icon:0,desc:'Crie itens melhores para o abrigo juntando pares iguais.'},
  encaixe:{name:'Cantinho das Patinhas',icon:'pose',desc:'Acomode todas as gatinhas dorminhocas. Arraste ou toque, e gire para encontrar o encaixe.'},
  busca:{name:'Cadê a Gatinha?',icon:'hidden',desc:'Encontre as gatinhas entre os objetos do abrigo. Algumas se escondem muito bem!'},
- trinca:{name:'Trinca Felina',icon:3,desc:'Troque brinquedos vizinhos para formar trincas. Complete os pedidos antes de acabar as jogadas.'},
+ trinca:{name:'Trinca Felina',icon:3,desc:'Arraste ou toque em duas peças vizinhas para formar uma linha de três iguais. Complete os pedidos antes de acabar as jogadas.'},
  caminho:{name:'Caminho das Patinhas',icon:6,desc:'Leve cada gatinha até a caminha da sua cor. Desvie dos obstáculos sem cruzar os caminhos.'}
 };
 const art=(n,extra='')=>`<span class="art ${extra}" aria-hidden="true" style="--ax:${(n%3)*50}%;--ay:${Math.floor(n/3)*50}%"></span>`;
@@ -21,7 +21,7 @@ const roomNames=['Sala de recomeços','Sala de brincadeiras'];
 function notify(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2300)}
 function modal(title,body,actions){$('#modal').innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h2>${title}</h2><p>${body}</p><div class="actions">${actions}${btn('Fechar','close-modal','alt')}</div></div>`;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true}
-function go(to){page=to;selection=null;hintKey=null;searchZoom=1;render();window.scrollTo({top:0,behavior:'instant'})}
+function go(to){matchEpoch++;matchBusy=false;matchDrag=null;page=to;selection=null;hintKey=null;searchZoom=1;render();window.scrollTo({top:0,behavior:'instant'})}
 function render(){ $('#coins').textContent=S.coins.toLocaleString('pt-BR');$('#nav').innerHTML=[['home','🏡','Abrigo'],['cats','🐈','Gatinhas'],['games','🧩','Jogar'],['store','🛍️','Lojinha']].map(([p,i,t])=>`<button data-action="go" data-page="${p}" class="${(page===p||(page==='game'&&p==='games')||(page==='edit'&&p==='home'))?'active':''}" ${(page===p)?'aria-current="page"':''}><span>${i}</span>${t}</button>`).join('');
  const view=$('#view');switch(page){case'home':view.innerHTML=home();break;case'edit':view.innerHTML=edit();break;case'store':view.innerHTML=store();break;case'cats':view.innerHTML=cats();break;case'games':view.innerHTML=games();break;case'game':view.innerHTML=game();break}
 }
@@ -70,9 +70,11 @@ function searchGame(r){const scene=F.HIDDEN_SCENES[r.scene];return `<div class="
  ${r.targets.map((t,i)=>`<button class="cat-hotspot ${r.found.includes(i)?'found':''} ${hintKey===i?'hinting':''}" data-action="find" data-index="${i}" aria-label="Esconderijo ${i+1}${r.found.includes(i)?', encontrado':''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;height:${t.h}%" ${r.found.includes(i)?'disabled':''}></button>`).join('')}</div></div>
  <div class="search-progress">${r.targets.map((_,i)=>`<span class="${r.found.includes(i)?'found':''}">${r.found.includes(i)?'✓':'🐾'}</span>`).join('')}</div>
  <div class="actions">${btn('−','find-zoom','alt','data-delta="-1" aria-label="Diminuir zoom" '+(searchZoom<=1?'disabled':''))}${btn('＋','find-zoom','alt','data-delta="1" aria-label="Ampliar cenário" '+(searchZoom>=2?'disabled':''))}${btn('💡 Dica · '+Math.max(0,2-r.hints),'find-hint','gold',r.hints>=2?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div>`}
-function matchGame(r){const hint=Array.isArray(hintKey)?hintKey:[];return `<div class="metric"><span>Fase ${r.level} · ${r.n}×${r.n}</span><span>Jogadas: ${r.moves}</span></div><div class="match-goals">${Object.entries(r.goals).map(([t,g])=>`<div class="match-goal ${r.counts[t]>=g?'complete':''}">${art(F.MATCH_ART[t])}<b>${Math.min(r.counts[t],g)}/${g}</b><small>${F.MATCH_NAMES[t]}</small></div>`).join('')}</div>
- <div class="board match-board" style="grid-template-columns:repeat(${r.n},1fr)">${r.grid.map((v,i)=>`<button class="tile match-tile ${selection===i?'selected':''} ${hint.includes(i)?'hinting':''} ${r.special[i]?'power':''}" data-action="match-tile" data-cell="${i}" aria-label="${F.MATCH_NAMES[v]}${r.special[i]?', peça especial':''}, linha ${Math.floor(i/r.n)+1}, coluna ${i%r.n+1}" ${r.failed?'disabled':''}>${art(F.MATCH_ART[v])}${r.special[i]?'<span class="power-star">✦</span>':''}</button>`).join('')}</div>
- ${r.failed?`<div class="panel failed"><h2>Quase lá!</h2><p>As jogadas acabaram. Tente outra vez!</p>${btn('Jogar novamente','confirm-reset')}</div>`:`<div class="actions">${btn('💡 Dica','match-hint','gold')}${btn('Recomeçar','reset-game','alt small')}</div><p class="round-note">${r.combo>1?'Combo x'+r.combo+' · '+r.lastCleared+' peças combinadas!':r.lastCleared?r.lastCleared+' peças combinadas!':'Toque em dois objetos vizinhos ou deslize para trocar. Combine quatro ou mais para criar peças especiais.'}</p>`}`}
+const matchPiece=(v,power)=>v===null?'':`<span class="match-piece">${art(F.MATCH_ART[v])}${power?'<span class="power-star">✦</span>':''}</span>`;
+const matchLabel=(v,power,i,n)=>`${v===null?'Espaço vazio':F.MATCH_NAMES[v]}${power?', peça especial':''}, linha ${Math.floor(i/n)+1}, coluna ${i%n+1}`;
+function matchGame(r){const hint=Array.isArray(hintKey)?hintKey:[];return `<div class="metric"><span>Fase ${r.level} · ${r.n}×${r.n}</span><span id="match-moves">Jogadas: ${r.moves}</span></div><div class="match-goals">${Object.entries(r.goals).map(([t,g])=>`<div class="match-goal ${r.counts[t]>=g?'complete':''}" data-goal="${t}">${art(F.MATCH_ART[t])}<b>${Math.min(r.counts[t],g)}/${g}</b><small>${F.MATCH_NAMES[t]}</small></div>`).join('')}</div>
+ <div class="board match-board" style="grid-template-columns:repeat(${r.n},1fr)">${r.grid.map((v,i)=>`<button class="tile match-tile ${selection===i?'selected':''} ${hint.includes(i)?'hinting':''} ${r.special[i]?'power':''}" data-action="match-tile" data-cell="${i}" aria-label="${matchLabel(v,r.special[i],i,r.n)}" ${r.failed?'disabled':''}>${matchPiece(v,r.special[i])}</button>`).join('')}</div>
+ ${r.failed?`<div class="panel failed"><h2>Quase lá!</h2><p>As jogadas acabaram. Tente outra vez!</p>${btn('Jogar novamente','confirm-reset')}</div>`:`<div class="actions">${btn('💡 Dica','match-hint','gold')}${btn('Recomeçar','reset-game','alt small')}</div><p class="round-note" id="match-note">${r.combo>1?'Combo x'+r.combo+' · '+r.lastCleared+' peças combinadas!':r.lastCleared?r.lastCleared+' peças combinadas!':'Toque em duas peças vizinhas ou deslize uma sobre a outra. Combine quatro ou mais para criar peças especiais.'}</p>`}`}
 const pathCat=[1,0,6,8,5];
 function pathGame(r){const colors=F.PATH_COLORS,finished=r.routes.filter(t=>r.paths[t.id].at(-1)===t.end).length,used=r.routes.reduce((n,t)=>n+r.paths[t.id].length,0),endpoints=new Map();r.routes.forEach(t=>{endpoints.set(t.start,{...t,kind:'cat'});endpoints.set(t.end,{...t,kind:'bed'})});
  return `<div class="metric"><span>Fase ${r.level}</span><span>${finished}/${r.routes.length} em suas caminhas${r.requireFill?' · '+used+'/'+(r.n*r.n-r.blocked.length):''}</span></div><div class="path-guide">${r.routes.map(t=>`<span style="--route:${colors[t.id]}" class="${selection===t.id?'selected':''}">${poseImg(pathCat[t.id])}<i></i>${art(0)}</span>`).join('')}</div>
@@ -86,10 +88,74 @@ function pathTap(i,drag=false){const r=ensureRound('caminho');if(r.done)return f
  if(selection!==null&&F.pathStep(r,selection,i)){const t=r.routes.find(p=>p.id===selection);if(r.paths[selection].at(-1)===t.end)selection=null;finishIf(r);return true}
  if(!drag&&own!==null){selection=own;F.pathStep(r,own,i);save();render();return true}
  if(!drag)notify('Escolha uma gatinha e siga por casas vizinhas livres.');return false}
-function matchTap(i){const r=ensureRound('trinca');if(r.failed||r.done)return;if(selection===null||!F.adjacent(selection,i,r.n)){selection=selection===i?null:i;hintKey=null;render();return}
- if(F.matchMove(r,selection,i)){selection=null;hintKey=null;if(r.shuffled)notify('Tabuleiro reorganizado: novas combinações!');finishIf(r)}else{selection=i;hintKey=null;render();notify('Essa troca não forma uma trinca.')}}
+// Animate the same deterministic steps that the rules engine just resolved.
+// The move is committed and saved once; exiting mid-animation never loses progress.
+const animatePiece=(el,frames,options)=>!el||!el.animate||window.matchMedia('(prefers-reduced-motion: reduce)').matches?Promise.resolve():el.animate(frames,options).finished.catch(()=>{});
+function paintMatchFrame(board,frame,r){
+ board.querySelectorAll('.match-tile').forEach((tile,i)=>{
+  const v=frame.grid[i],power=frame.special[i];
+  tile.innerHTML=matchPiece(v,power);tile.classList.toggle('power',!!power);
+  tile.classList.remove('selected','hinting','clearing','invalid');
+  tile.setAttribute('aria-label',matchLabel(v,power,i,r.n));
+ });
+ const moves=$('#match-moves');if(moves)moves.textContent='Jogadas: '+frame.moves;
+ for(const [t,g] of Object.entries(r.goals)){const goal=board.parentElement.querySelector('[data-goal="'+t+'"]');if(goal){goal.querySelector('b').textContent=Math.min(frame.counts[t]||0,g)+'/'+g;goal.classList.toggle('complete',(frame.counts[t]||0)>=g)}}
+}
+async function animateMatch(a,b,r){
+ const board=$('.match-board');if(!board||matchBusy)return;
+ const ticket=++matchEpoch,frames=[],valid=F.matchMove(r,a,b,Math.random,frames);
+ const reward=valid&&F.matchComplete(r)?F.win(S,'trinca',r):0;if(valid)save();
+ matchBusy=true;selection=null;hintKey=null;board.classList.add('is-animating');board.setAttribute('aria-busy','true');
+ const note=$('#match-note'),tiles=[...board.querySelectorAll('.match-tile')],active=()=>ticket===matchEpoch&&board.isConnected;
+ const point=i=>tiles[i].getBoundingClientRect(),piece=i=>tiles[i]?.querySelector('.match-piece');
+ const speed=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:1;
+ const motion=(el,kf,ms,easing='ease-in-out')=>animatePiece(el,kf,{duration:ms*speed,easing,fill:'none'});
+ const dx=point(b).left-point(a).left,dy=point(b).top-point(a).top;
+ tiles.forEach(t=>t.classList.remove('selected','hinting'));tiles[a].classList.add('moving');tiles[b].classList.add('moving');
+ try{
+  if(note)note.textContent='Trocando peças…';
+  const swap=(i,x,y,back=false)=>motion(piece(i),back?[{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate(0,0)'}]:[{transform:'translate(0,0)'},{transform:'translate('+x+'px,'+y+'px)'}],valid?230:190);
+  await Promise.all([swap(a,dx,dy),swap(b,-dx,-dy)]);if(!active())return;
+  if(!valid){
+   tiles[a].classList.add('invalid');tiles[b].classList.add('invalid');
+   await Promise.all([swap(a,dx,dy,true),swap(b,-dx,-dy,true)]);if(!active())return;
+   notify('Essa troca não forma uma trinca. Tente outra combinação.');
+   return;
+  }
+  for(const frame of frames){
+   if(!active())return;
+   const fast=frame.combo>4;
+   if(frame.kind==='swap'){paintMatchFrame(board,frame,r);tiles[a].classList.remove('moving');tiles[b].classList.remove('moving')}
+   if(frame.kind==='clear'){
+    if(note)note.textContent=frame.combo>1?'Combo x'+frame.combo+'!':'Trinca! ✨';
+    frame.removed.forEach(i=>tiles[i].classList.add('clearing'));
+    await Promise.all(frame.removed.map(i=>motion(piece(i),[{transform:'scale(1)',opacity:1},{transform:'scale(1.16)',opacity:1,offset:.35},{transform:'scale(.1)',opacity:0}],fast?110:270,'ease-out')));
+    if(!active())return;paintMatchFrame(board,frame,r);
+   }
+   if(frame.kind==='fall'){
+    paintMatchFrame(board,frame,r);
+    const step=point(r.n).top-point(0).top;
+    await Promise.all(frame.origins.map((from,i)=>{const offset=(from-Math.floor(i/r.n))*step;if(!offset)return Promise.resolve();return motion(piece(i),[{transform:'translateY('+offset+'px)'},{transform:'translateY(3px)',offset:.84},{transform:'translateY(0)'}],fast?140:Math.min(470,290+Math.abs(offset/step)*35),'cubic-bezier(.25,.6,.25,1)')}));
+    if(!active())return;
+   }
+   if(frame.kind==='shuffle'){
+    if(note)note.textContent='Novas combinações chegando!';
+    await motion(board,[{opacity:1},{opacity:.2}],180);if(!active())return;
+    paintMatchFrame(board,frame,r);await motion(board,[{opacity:.2},{opacity:1}],220);
+   }
+  }
+  if(active()&&reward)notify('+'+reward+' moedas!');
+  else if(active()&&r.shuffled)notify('Tabuleiro reorganizado: novas combinações!');
+ }finally{
+  if(active()){matchBusy=false;board.classList.remove('is-animating');board.removeAttribute('aria-busy');render()}
+ }
+}
+function matchTap(i){const r=ensureRound('trinca');if(matchBusy||r.failed||r.done)return;
+ if(selection===null||!F.adjacent(selection,i,r.n)){selection=selection===i?null:i;hintKey=null;render();return}
+ const a=selection;animateMatch(a,i,r).catch(()=>{if(page==='game'&&activeMode==='trinca'&&matchBusy){matchBusy=false;render()}});
+}
 function pet(){S.affection=Math.min(100,S.affection+2);catPose=1;save();render();notify('Suspiro mandou um ronronado! 💗');clearTimeout(catTimer);catTimer=setTimeout(()=>{catPose=0;if(page==='home'||page==='edit')render()},1100)}
-document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil)return;const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,d=el.dataset;let r;const n=key=>Number(d[key]);switch(a){
+document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil)return;const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,d=el.dataset;if(matchBusy&&['match-tile','match-hint','reset-game','confirm-reset','next-level'].includes(a))return;let r;const n=key=>Number(d[key]);switch(a){
 case'go':go(d.page);break;case'home':case'games':case'store':go(a);break;case'close-modal':closeModal();break;
 case'pet':pet();break;
 case'goal':storeItem=d.id;go('store');break;
@@ -134,7 +200,7 @@ document.addEventListener('pointerdown',e=>{
  if(page!=='game'||e.button!==0)return;
  const fit=e.target.closest('.fit-cat'),path=e.target.closest('.path-tile:not(:disabled)'),match=e.target.closest('.match-tile:not(:disabled)');
  if(activeMode==='encaixe'&&fit){fitDrag={id:fit.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false}}
- if(activeMode==='trinca'&&match)matchDrag={pointer:e.pointerId,first:Number(match.dataset.cell),x:e.clientX,y:e.clientY,moved:false};
+ if(activeMode==='trinca'&&match&&!matchBusy)matchDrag={pointer:e.pointerId,first:Number(match.dataset.cell),x:e.clientX,y:e.clientY,moved:false};
  if(activeMode==='caminho'&&path){pathDrag={pointer:e.pointerId,first:Number(path.dataset.cell),last:Number(path.dataset.cell),x:e.clientX,y:e.clientY,moved:false}}
 });
 document.addEventListener('pointermove',e=>{

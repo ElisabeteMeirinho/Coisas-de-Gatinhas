@@ -98,18 +98,25 @@ function matchBoard(n,rng){for(let retry=0;retry<100;retry++){const grid=[];for(
  const grid=Array.from({length:n*n},(_,i)=>(Math.floor(i/n)*2+i%n)%6);grid[0]=0;grid[1]=1;grid[2]=0;grid[n+1]=0;return grid}
 function matchRound(level,rng=Math.random){const n=level<8?6:7,types=shuffle([0,1,2,3,4,5],rng).slice(0,level<5?2:3);const goals=Object.fromEntries(types.map((t,i)=>[t,Math.min(18,7+Math.floor(level/2)+(i===0?2:0))]));return {...base(level),design:2,n,grid:matchBoard(n,rng),special:Array(n*n).fill(null),goals,counts:Object.fromEntries(types.map(t=>[t,0])),moves:Math.min(30,20+Math.floor(level/3)),failed:false,combo:0,lastCleared:0,shuffled:false}}
 function matchComplete(r){return Object.keys(r.goals).every(k=>(r.counts[k]||0)>=r.goals[k])}
-function matchMove(r,a,b,rng=Math.random){if(r.done||r.failed||r.moves<=0||!adjacent(a,b,r.n)||r.grid[a]===r.grid[b])return false;
+function matchMove(r,a,b,rng=Math.random,frames=null){if(r.done||r.failed||r.moves<=0||!adjacent(a,b,r.n)||r.grid[a]===r.grid[b])return false;
  const g=r.grid.slice(),sp=r.special.slice();[g[a],g[b]]=[g[b],g[a]];[sp[a],sp[b]]=[sp[b],sp[a]];let runs=matchRuns(g,r.n);if(!runs.length)return false;
  r.moves--;r.combo=0;r.lastCleared=0;r.shuffled=false;const n=r.n;
+ const record=(kind,extra={})=>{if(frames)frames.push({kind,grid:g.slice(),special:sp.slice(),counts:{...r.counts},combo:r.combo,lastCleared:r.lastCleared,moves:r.moves,...extra})};
+ record('swap',{a,b});
  while(runs.length&&r.combo<50){r.combo++;const clear=new Set(runs.flatMap(v=>v.cells)),create=new Map();
    for(const run of runs)if(run.cells.length>=4){const chosen=run.cells.includes(b)&&r.combo===1?b:run.cells[Math.floor(run.cells.length/2)];if(!sp[chosen])create.set(chosen,run.axis)}
    const queue=[...clear];for(let j=0;j<queue.length;j++){const i=queue[j],axis=sp[i];if(!axis)continue;const extra=Array.from({length:n},(_,k)=>axis==='row'?Math.floor(i/n)*n+k:k*n+i%n);for(const q of extra)if(!clear.has(q)){clear.add(q);queue.push(q)}}
+   const removed=[...clear].filter(i=>!create.has(i));
    for(const i of clear){if(create.has(i)){sp[i]=create.get(i);continue}const type=g[i];if(type!==null&&Object.hasOwn(r.goals,type))r.counts[type]++;g[i]=null;sp[i]=null;r.lastCleared++}
-   for(let x=0;x<n;x++){let write=n-1;for(let y=n-1;y>=0;y--){const i=y*n+x;if(g[i]!==null){g[write*n+x]=g[i];sp[write*n+x]=sp[i];write--}}while(write>=0){g[write*n+x]=rand(6,rng);sp[write*n+x]=null;write--}}
+   record('clear',{removed,created:[...create.keys()]});
+   const origins=Array(n*n).fill(null);
+   for(let x=0;x<n;x++){let write=n-1;for(let y=n-1;y>=0;y--){const i=y*n+x;if(g[i]!==null){origins[write*n+x]=y;g[write*n+x]=g[i];sp[write*n+x]=sp[i];write--}}
+   const vacancies=write+1;while(write>=0){origins[write*n+x]=write-vacancies;g[write*n+x]=rand(6,rng);sp[write*n+x]=null;write--}}
+   record('fall',{origins});
    runs=matchRuns(g,n);
  }
  r.grid=g;r.special=sp;if(!matchComplete(r)&&r.moves===0)r.failed=true;
- if(!r.failed&&!matchComplete(r)&&(!matchHint(r)||runs.length)){r.grid=matchBoard(n,rng);r.special=Array(n*n).fill(null);r.shuffled=true}
+ if(!r.failed&&!matchComplete(r)&&(!matchHint(r)||runs.length)){r.grid=matchBoard(n,rng);r.special=Array(n*n).fill(null);r.shuffled=true;if(frames)frames.push({kind:'shuffle',grid:r.grid.slice(),special:r.special.slice(),counts:{...r.counts},combo:r.combo,lastCleared:r.lastCleared,moves:r.moves})}
  return true;
 }
 // Construct the genuine route solution first; obstacles and endpoints are derived from it.
