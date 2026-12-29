@@ -90,3 +90,15 @@
 .match-tile.invalid{background:#f3c4b9;box-shadow:inset 0 0 0 2px #c77b70}
 .match-board.is-animating .match-piece{z-index:2}
 #match-note{min-height:2.5em}
+
+/* Contextual rotation: one immediately available, touch-friendly control. */
+.fit-tray-item{position:relative;flex:1 0 auto;max-width:176px;min-width:83px;display:flex;align-items:stretch}
+.fit-tray-item .fit-cat{width:100%;max-width:100%;flex:1 1 auto}
+.fit-rotate-pin{position:absolute;right:3px;top:3px;width:44px;height:44px;display:grid;place-items:center;background:#c76e63;color:#fff7e7;border:2px solid #fff3da;border-radius:50%;font:900 31px/1 Nunito,system-ui,sans-serif;box-shadow:0 3px 7px #53362555;z-index:9;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.fit-rotate-pin:hover{background:#ae514c}
+.fit-rotate-pin:focus-visible{outline:3px solid #874c41;outline-offset:2px}
+.fit-rotate-pin.on-board{right:2px;top:2px}
+.fit-on-board.fit-selected{z-index:6}
+.fit-selected .fit-mask{background:#ffdf9b;box-shadow:inset 0 0 0 3px #bd7e3f,inset 0 0 12px #e6a04e44}
+.fit-cell.chosen{background:#ffe5b3}
+@media(max-width:450px){.fit-rotate-pin{width:44px;height:44px;right:2px;top:2px;font-size:29px}}

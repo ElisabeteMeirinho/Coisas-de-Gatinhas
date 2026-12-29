@@ -79,6 +79,20 @@ function cellsOf(p,placement){return rotate(p.shape,placement.rotation).map(([x,
 function fitMap(r,exclude){const m={};for(const p of r.pieces){if(p.id===exclude||!r.placements[p.id])continue;for(const a of cellsOf(p,r.placements[p.id]))m[coordKey(...a)]=p.id}return m}
 function fitSnapshot(r){r.history??=[];r.history.push({placements:JSON.parse(JSON.stringify(r.placements)),rotations:r.pieces.map(p=>p.rotation)});if(r.history.length>60)r.history.shift()}
 function fitPlace(r,id,x,y,rotation){if(r.done)return false;const p=r.pieces.find(p=>p.id===id);if(!p)return false;const pos={x,y,rotation},taken=fitMap(r,id),cells=cellsOf(p,pos);if(cells.some(([x,y])=>x<0||x>=r.w||y<0||y>=r.h||taken[coordKey(x,y)]))return false;fitSnapshot(r);r.placements[id]=pos;p.rotation=rotation;r.moves++;return true}
+// Turn a piece by 90 degrees. A placed piece stays near its original centre,
+// and a blocked turn never removes it or overlaps existing pieces.
+function fitRotate(r,id){
+ if(r.done)return false;const p=r.pieces.find(p=>p.id===id);if(!p)return false;
+ const pl=r.placements[id],next=((pl?.rotation??p.rotation)+1)%4;
+ if(!pl){fitSnapshot(r);p.rotation=next;return true}
+ const before=bounds(rotate(p.shape,pl.rotation)),after=bounds(rotate(p.shape,next));
+ const cx=pl.x+(before.w-after.w)/2,cy=pl.y+(before.h-after.h)/2;
+ const clamp=(v,max)=>Math.max(0,Math.min(max,v));
+ const candidates=[[pl.x,pl.y],...[Math.floor(cx),Math.ceil(cx)].flatMap(x=>[Math.floor(cy),Math.ceil(cy)].map(y=>[clamp(x,r.w-after.w),clamp(y,r.h-after.h)]))];
+ const seen=new Set();
+ for(const [x,y] of candidates){const key=coordKey(x,y);if(seen.has(key))continue;seen.add(key);if(fitPlace(r,id,x,y,next))return true}
+ return false
+}
 function fitRemove(r,id){if(r.done||!r.placements[id])return false;fitSnapshot(r);delete r.placements[id];return true}
 function fitUndo(r){if(r.done||!r.history?.length)return false;const prev=r.history.pop();r.placements=prev.placements;r.pieces.forEach((p,i)=>p.rotation=prev.rotations[i]);return true}
 function fitHint(r){if(r.done)return false;const p=r.pieces.find(p=>JSON.stringify(r.placements[p.id])!==JSON.stringify(p.solution));if(!p)return false;fitSnapshot(r);const desired=cellsOf(p,p.solution).map(c=>coordKey(...c)),taken=fitMap(r,p.id);for(const pos of desired)if(taken[pos])delete r.placements[taken[pos]];r.placements[p.id]={...p.solution};p.rotation=p.solution.rotation;r.hints++;return true}
@@ -139,5 +153,5 @@ function pathUndo(r){if(r.done||!r.history.length)return false;r.paths=r.history
 function pathHint(r){const t=r.routes.find(v=>JSON.stringify(r.paths[v.id])!==JSON.stringify(v.solution));if(!t)return false;pathSnapshot(r);const cells=new Set(t.solution);for(const x of r.routes){if(x.id===t.id)continue;if(r.paths[x.id].some(c=>cells.has(c)))r.paths[x.id]=[x.start]}r.paths[t.id]=t.solution.slice();r.hints++;return true}
 function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level);case'trinca':return matchRound(level,rng);case'caminho':return pathRound(level,rng);default:throw Error('Modo inválido')}}
 function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.targets.length>0&&r.found.length===r.targets.length;case'trinca':return matchComplete(r);case'caminho':return pathComplete(r);default:return false}}
-return {MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
+return {MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
 });

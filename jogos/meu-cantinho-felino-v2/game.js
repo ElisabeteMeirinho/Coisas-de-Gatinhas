@@ -58,13 +58,14 @@ function fitFigure(p,rotation,extra=''){
  const {w,h}=F.bounds(p.shape),rot=F.bounds(F.rotate(p.shape,rotation)),pose=F.POSES[p.pose];
  return `<span class="fit-figure ${extra}" style="--fw:${w};--fh:${h};--rw:${rot.w};--rh:${rot.h};--piece:${pose.color}"><span class="fit-base" style="width:${100*w/rot.w}%;height:${100*h/rot.h}%;transform:translate(-50%,-50%) rotate(${rotation*90}deg)"><span class="fit-mask" style="clip-path:${shapePolygon(p.shape)}"></span>${poseImg(pose.art)}</span></span>`;
 }
-function fitGame(r){const map=F.fitMap(r),selected=r.pieces.find(p=>p.id===selection);return `<div class="metric"><span>Fase ${r.level} · ${fitThemes[r.theme]}</span><span>${Object.keys(r.placements).length}/${r.pieces.length} gatinhas</span></div>
+const fitRotatePin=(p,placed=false)=>`<button type="button" class="fit-rotate-pin ${placed?'on-board':''}" data-action="fit-rotate" data-id="${p.id}" aria-label="Girar ${F.POSES[p.pose].name} 90 graus" title="Girar 90°">↻</button>`;
+function fitGame(r){const map=F.fitMap(r),selected=r.pieces.find(p=>p.id===selection),installed=selected&&r.placements[selected.id];return `<div class="metric"><span>Fase ${r.level} · ${fitThemes[r.theme]}</span><span>${Object.keys(r.placements).length}/${r.pieces.length} gatinhas</span></div>
  <div class="fit-frame fit-theme-${r.theme}"><div class="fit-surface" style="grid-template-columns:repeat(${r.w},1fr);aspect-ratio:${r.w}/${r.h}">
- ${Array.from({length:r.w*r.h},(_,i)=>{const x=i%r.w,y=Math.floor(i/r.w),id=map[x+','+y];return `<button class="fit-cell ${id?'taken':''}" data-action="fit-cell" data-x="${x}" data-y="${y}" aria-label="${id?F.POSES[r.pieces.find(p=>p.id===id).pose].name:'Espaço livre'}, linha ${y+1}, coluna ${x+1}"></button>`}).join('')}
- ${r.pieces.filter(p=>r.placements[p.id]).map(p=>{const pl=r.placements[p.id],b=F.bounds(F.rotate(p.shape,pl.rotation));return `<div class="fit-on-board" style="left:${pl.x/r.w*100}%;top:${pl.y/r.h*100}%;width:${b.w/r.w*100}%;height:${b.h/r.h*100}%">${fitFigure(p,pl.rotation,'sleeping')}</div>`}).join('')}</div></div>
- <div class="fit-tray">${r.pieces.filter(p=>!r.placements[p.id]).map(p=>{const d=F.POSES[p.pose],b=F.bounds(F.rotate(p.shape,p.rotation));return `<button class="fit-cat ${selection===p.id?'picked':''}" data-action="fit-piece" data-id="${p.id}" aria-label="Selecionar ${d.name} ${p.id}"><span class="fit-display" style="width:${b.w*36}px;height:${b.h*36}px">${fitFigure(p,p.rotation)}</span><b>${d.name}</b></button>`}).join('')||'<p>Todas as gatinhas no cantinho!</p>'}</div>
- <div class="actions">${btn('↻ Girar','fit-rotate','alt',selected?'':'disabled')}${btn('Desfazer','fit-undo','alt small',r.history?.length?'':'disabled')}${btn('💡 Dica · '+Math.max(0,2-r.hints),'fit-hint','gold',r.hints>=2?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div>
- <p class="round-note">${selected?F.POSES[selected.pose].name+' selecionada. Toque no canto superior esquerdo do encaixe.':'Arraste as gatinhas ou escolha uma e toque no tabuleiro. Toque numa instalada para retirá-la.'}</p>`}
+ ${Array.from({length:r.w*r.h},(_,i)=>{const x=i%r.w,y=Math.floor(i/r.w),id=map[x+','+y];return `<button class="fit-cell ${id?'taken':''} ${id&&id===selection?'chosen':''}" data-action="fit-cell" data-x="${x}" data-y="${y}" data-id="${id||''}" aria-label="${id?F.POSES[r.pieces.find(p=>p.id===id).pose].name:'Espaço livre'}, linha ${y+1}, coluna ${x+1}" ${id?'aria-pressed="'+(id===selection)+'"':''}></button>`}).join('')}
+ ${r.pieces.filter(p=>r.placements[p.id]).map(p=>{const pl=r.placements[p.id],b=F.bounds(F.rotate(p.shape,pl.rotation)),picked=selection===p.id;return `<div class="fit-on-board ${picked?'fit-selected':''}" data-fit-id="${p.id}" style="left:${pl.x/r.w*100}%;top:${pl.y/r.h*100}%;width:${b.w/r.w*100}%;height:${b.h/r.h*100}%">${fitFigure(p,pl.rotation,'sleeping')}${picked?fitRotatePin(p,true):''}</div>`}).join('')}</div></div>
+ <div class="fit-tray">${r.pieces.filter(p=>!r.placements[p.id]).map(p=>{const d=F.POSES[p.pose],b=F.bounds(F.rotate(p.shape,p.rotation)),picked=selection===p.id;return `<div class="fit-tray-item ${picked?'fit-selected':''}" data-fit-id="${p.id}"><button class="fit-cat ${picked?'picked':''}" data-action="fit-piece" data-id="${p.id}" aria-label="Selecionar ${d.name} ${p.id}" aria-pressed="${picked}"><span class="fit-display" style="width:${b.w*36}px;height:${b.h*36}px">${fitFigure(p,p.rotation)}</span><b>${d.name}</b></button>${picked?fitRotatePin(p):''}</div>`}).join('')||'<p>Todas as gatinhas no cantinho!</p>'}</div>
+ <div class="actions">${installed?btn('Retirar gatinha','fit-remove','alt small'):''}${btn('Desfazer','fit-undo','alt small',r.history?.length?'':'disabled')}${btn('💡 Dica · '+Math.max(0,2-r.hints),'fit-hint','gold',r.hints>=2?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div>
+ <p class="round-note">${selected?F.POSES[selected.pose].name+' selecionada. Use ↻ para girar ou '+(installed?'arraste para mover.':'toque no encaixe.'):'Toque numa gatinha para selecionar e mostrar ↻. Arraste ou toque no tabuleiro para encaixar.'}</p>`}
 function searchGame(r){const scene=F.HIDDEN_SCENES[r.scene];return `<div class="metric"><span>Fase ${r.level} · ${scene.name}</span><span>🐈 ${r.found.length}/${r.targets.length} encontrados</span></div>
  <div class="search-window" id="search-window"><div class="search-picture" style="width:${searchZoom*100}%;aspect-ratio:${scene.ratio}"><img src="assets/${scene.image}" alt="Abrigo com gatinhas escondidas" draggable="false">
  ${r.targets.map((t,i)=>`<button class="cat-hotspot ${r.found.includes(i)?'found':''} ${hintKey===i?'hinting':''}" data-action="find" data-index="${i}" aria-label="Esconderijo ${i+1}${r.found.includes(i)?', encontrado':''}" style="left:${t.x}%;top:${t.y}%;width:${t.w}%;height:${t.h}%" ${r.found.includes(i)?'disabled':''}></button>`).join('')}</div></div>
@@ -179,8 +180,24 @@ case'merge-tile':r=ensureRound('merge');if(selection===null){if(r.grid[n('cell')
 case'merge-discard':r=ensureRound('merge');if(selection!==null&&r.grid[selection]){r.grid[selection]=null;selection=null;save();render()}break;
 case'merge-deliver':r=ensureRound('merge');if(F.mergeDeliver(r))finishIf(r);break;
 case'fit-piece':r=ensureRound('encaixe');selection=d.id;render();break;
-case'fit-rotate':r=ensureRound('encaixe');{const p=r.pieces.find(x=>x.id===selection);if(p){p.rotation=(p.rotation+1)%4;save();render()}}break;
-case'fit-cell':r=ensureRound('encaixe');{const existing=F.fitMap(r)[d.x+','+d.y];if(existing&&!selection){F.fitRemove(r,existing);selection=existing;save();render();break}if(!selection){notify('Escolha uma gatinha primeiro.');break}fitTo(selection,n('x'),n('y'));}break;
+case'fit-rotate':r=ensureRound('encaixe');{
+ const id=d.id||selection,p=r.pieces.find(x=>x.id===id);if(!p)break;
+ selection=id;
+ if(F.fitRotate(r,id)){
+  save();render();const pin=$('.fit-rotate-pin[data-id="'+id+'"]'),base=$('[data-fit-id="'+id+'"] .fit-base'),angle=p.rotation*90;
+  if(base?.animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)base.animate([{transform:'translate(-50%,-50%) rotate('+(angle-90)+'deg)'},{transform:'translate(-50%,-50%) rotate('+angle+'deg)'}],{duration:240,easing:'ease-in-out'});
+  pin?.focus({preventScroll:true});
+ }else notify('Não há espaço para girar aqui. Mova ou retire a gatinha primeiro.');
+}break;
+case'fit-remove':r=ensureRound('encaixe');if(selection&&F.fitRemove(r,selection)){save();render()}break;
+case'fit-cell':r=ensureRound('encaixe');{
+ const existing=d.id;
+ if(existing&&(!selection||r.placements[selection]||existing===selection)){selection=existing;render();break}
+ if(!selection){notify('Escolha uma gatinha primeiro.');break}
+ // A free piece can still use an occupied anchor if its irregular footprint does not touch it.
+ if(existing){const p=r.pieces.find(x=>x.id===selection);if(p&&F.fitPlace(r,selection,n('x'),n('y'),p.rotation)){selection=null;finishIf(r)}else{selection=existing;render()}break}
+ fitTo(selection,n('x'),n('y'));
+}break;
 case'fit-undo':r=ensureRound('encaixe');if(F.fitUndo(r)){selection=null;save();render()}break;
 case'fit-hint':r=ensureRound('encaixe');if(r.hints<2&&F.fitHint(r)){selection=null;finishIf(r)}break;
 case'find':{r=ensureRound('busca');const win=$('#search-window'),offset=win?[win.scrollLeft,win.scrollTop]:[0,0];if(F.findCat(r,n('index'))){hintKey=null;finishIf(r);const next=$('#search-window');if(next){next.scrollLeft=offset[0];next.scrollTop=offset[1]}}break}
@@ -198,7 +215,7 @@ document.addEventListener('drop',e=>{const el=e.target.closest('[data-action="me
 // Pointer event drag works for mouse, touch and pen. Tap controls remain accessible.
 document.addEventListener('pointerdown',e=>{
  if(page!=='game'||e.button!==0)return;
- const fit=e.target.closest('.fit-cat'),path=e.target.closest('.path-tile:not(:disabled)'),match=e.target.closest('.match-tile:not(:disabled)');
+ const fit=e.target.closest('.fit-cat,.fit-cell.taken'),path=e.target.closest('.path-tile:not(:disabled)'),match=e.target.closest('.match-tile:not(:disabled)');
  if(activeMode==='encaixe'&&fit){fitDrag={id:fit.dataset.id,pointer:e.pointerId,x:e.clientX,y:e.clientY,moved:false}}
  if(activeMode==='trinca'&&match&&!matchBusy)matchDrag={pointer:e.pointerId,first:Number(match.dataset.cell),x:e.clientX,y:e.clientY,moved:false};
  if(activeMode==='caminho'&&path){pathDrag={pointer:e.pointerId,first:Number(path.dataset.cell),last:Number(path.dataset.cell),x:e.clientX,y:e.clientY,moved:false}}
@@ -210,7 +227,7 @@ document.addEventListener('pointermove',e=>{
  if(pathDrag&&pathDrag.pointer===e.pointerId){const d=pathDrag;if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>9){d.moved=true;pathTap(d.first,true)}if(d.moved){e.preventDefault();const tile=document.elementFromPoint(e.clientX,e.clientY)?.closest('.path-tile:not(:disabled)');if(tile){const i=Number(tile.dataset.cell);if(i!==d.last){if(pathTap(i,true))d.last=i}}}}
 },{passive:false});
 document.addEventListener('pointerup',e=>{
- if(fitDrag&&fitDrag.pointer===e.pointerId){const d=fitDrag;fitDrag=null;if(d.moved){d.ghost?.remove();suppressClickUntil=Date.now()+350;const board=$('.fit-surface'),r=ensureRound('encaixe');if(board){const b=board.getBoundingClientRect(),cw=b.width/r.w,ch=b.height/r.h,p=r.pieces.find(t=>t.id===d.id),shape=F.bounds(F.rotate(p.shape,p.rotation));if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom){const x=Math.max(0,Math.min(r.w-shape.w,Math.round((e.clientX-b.left-d.width/2)/cw))),y=Math.max(0,Math.min(r.h-shape.h,Math.round((e.clientY-b.top-d.height/2)/ch)));fitTo(d.id,x,y)}else{selection=d.id;render()}}}}
+ if(fitDrag&&fitDrag.pointer===e.pointerId){const d=fitDrag;fitDrag=null;if(d.moved){d.ghost?.remove();suppressClickUntil=Date.now()+350;const board=$('.fit-surface'),r=ensureRound('encaixe');if(board){const b=board.getBoundingClientRect(),cw=b.width/r.w,ch=b.height/r.h,p=r.pieces.find(t=>t.id===d.id),shape=F.bounds(F.rotate(p.shape,p.rotation));if(e.clientX>=b.left&&e.clientX<=b.right&&e.clientY>=b.top&&e.clientY<=b.bottom){const x=Math.max(0,Math.min(r.w-shape.w,Math.round((e.clientX-b.left-d.width/2)/cw))),y=Math.max(0,Math.min(r.h-shape.h,Math.round((e.clientY-b.top-d.height/2)/ch)));if(!fitTo(d.id,x,y)){selection=d.id;render()}}else{selection=d.id;render()}}}}
  if(matchDrag&&matchDrag.pointer===e.pointerId){if(matchDrag.moved)suppressClickUntil=Date.now()+350;matchDrag=null}
  if(pathDrag&&pathDrag.pointer===e.pointerId){if(pathDrag.moved)suppressClickUntil=Date.now()+350;pathDrag=null}
 });

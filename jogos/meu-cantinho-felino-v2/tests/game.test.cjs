@@ -47,3 +47,15 @@ test('trinca: troca inválida não altera as peças, contadores ou etapas de ani
  for(let i=0;i<r.grid.length&&!invalid;i++)for(const j of [i+1,i+r.n]){if(!F.adjacent(i,j,r.n)||r.grid[i]===r.grid[j])continue;const g=r.grid.slice();[g[i],g[j]]=[g[j],g[i]];if(!F.matchRuns(g,r.n).length){invalid=[i,j];break}}
  assert(invalid);assert(!F.matchMove(r,...invalid,rng(8),frames));assert.deepEqual(r,before);assert.deepEqual(frames,[]);
 });
+test('encaixe: botão contextual gira 90 graus quatro vezes e permite desfazer',()=>{
+ const r=F.createRound('encaixe',1,rng(314)),p=r.pieces[0],start=p.rotation;
+ for(let i=1;i<=4;i++){assert(F.fitRotate(r,p.id));assert.equal(p.rotation,(start+i)%4)}
+ assert.equal(p.rotation,start);assert(F.fitUndo(r));assert.equal(p.rotation,(start+3)%4);assert.deepEqual(r.placements,{});
+});
+test('encaixe: gira peça instalada sem sobrepor ou retirar outra; se bloqueada conserva tudo',()=>{
+ const make=()=>({done:false,w:4,h:4,pieces:[{id:'A',rotation:0,shape:[[0,0],[1,0]]},{id:'B',rotation:0,shape:[[0,0],[1,0]]},{id:'C',rotation:0,shape:[[0,0],[1,0]]}],placements:{},history:[],moves:0});
+ const r=make();assert(F.fitPlace(r,'A',1,1,0));assert(F.fitPlace(r,'B',2,0,0));
+ const other=structuredClone(r.placements.B);assert(F.fitRotate(r,'A'));assert.equal(r.placements.A.rotation,1);assert.deepEqual(r.placements.B,other);assert.equal(Object.keys(F.fitMap(r)).length,4);assert(F.fitUndo(r));assert.equal(r.placements.A.rotation,0);
+ const blocked=make();assert(F.fitPlace(blocked,'A',1,1,0));assert(F.fitPlace(blocked,'B',1,0,0));assert(F.fitPlace(blocked,'C',1,2,0));const before=structuredClone(blocked);
+ assert(!F.fitRotate(blocked,'A'));assert.deepEqual(blocked,before);
+});
