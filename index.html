@@ -1,111 +1,20 @@
-<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Coisas de Gatinhas — crochê, carinho e ronrons.">
-  <title>Coisas de Gatinhas</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="coisasdegatinhasstyle.css">
-</head>
-<body class="loja-v2">
-  <div class="barra-promo" id="barraPromo">♡ 10% OFF na primeira compra com o cupom: <strong>PRIMEIRAGATINHA</strong></div>
-  <header class="header-v2">
-    <a href="index.html" class="logo-v2"><img src="assets/logo-coisas-de-gatinhas.jpeg" alt="Coisas de Gatinhas"></a>
-    <nav class="nav-v2">
-      <a class="ativo" href="index.html">Início</a>
-      <a href="produtos.html">Produtos</a>
-      <a href="produtos.html?cat=Kit">Kits</a>
-      <a href="produtos.html?promo=1">Promoções</a>
-      <a href="jogos/index.html">Jogos solidários</a>
-      <a href="#historia">Nossa História</a>
-      <a href="#contato">Contato</a>
-    </nav>
-    <div class="acoes-v2"><span>⌕</span><span>♡</span><a href="checkout.html">🛍 <b id="carrinhoContador">0</b></a></div>
-  </header>
-
-  <main>
-    <section class="hero-v2">
-      <div class="hero-copy-v2">
-        <span class="micro-tag">FEITO COM AMOR ♡</span>
-        <h1>Feito com amor<br>para fazer parte dos<br><em>melhores momentos</em></h1>
-        <p>Produtos artesanais, seguros e cheios de carinho para deixar o dia a dia da sua gatinha ainda mais especial.</p>
-        <div class="hero-botoes"><a class="btn-v2" href="produtos.html">Conheça nossos produtos 🐾</a><a class="btn-v2 secundario" href="#historia">Nossa história ♡</a></div>
-      </div>
-      <div class="hero-foto-v2"><img src="assets/hero-gatinhas.png" alt="As gatinhas da Coisas de Gatinhas com brinquedos de crochê"><div class="hero-note">🐾<br>Cada detalhe<br>feito pensando<br>no bem-estar<br>da sua gatinha.<br>♡</div></div>
-    </section>
-
-    <style>.jogos-solidarios-home{max-width:1320px;margin:18px auto 34px;padding:22px clamp(28px,4vw,64px);display:flex;align-items:center;justify-content:space-between;gap:20px;background:linear-gradient(110deg,#f0e5f3,#fff5ef);border:1px solid #e8d9ec;border-radius:22px}.jogos-solidarios-home h2{font-family:"Playfair Display",serif;font-size:clamp(22px,3vw,32px);margin:4px 0;color:#493451}.jogos-solidarios-home p{margin:0;color:#887b8b;font-size:13px;line-height:1.5}.jogos-solidarios-home a{white-space:nowrap}@media(max-width:640px){.jogos-solidarios-home{margin:14px;padding:18px;flex-direction:column;align-items:flex-start}.jogos-solidarios-home a{white-space:normal}}</style>
-  <section class="beneficios-v2">
-      <div><i>♢</i><span><b>Materiais seguros</b><small>e não tóxicos</small></span></div>
-      <div><i>▣</i><span><b>Envio com carinho</b><small>para todo o Brasil</small></span></div>
-      <div><i>♡</i><span><b>Feito à mão</b><small>com muito amor</small></span></div>
-      <div><i>◉</i><span><b>Dúvidas?</b><small>Fale com a gente</small></span></div>
-    </section>
-
-    <section class="jogos-solidarios-home"><div><span class="micro-tag">NOVIDADE • PATINHAS PLAY</span><h2>Jogos solidários para fazer o bem 🐾</h2><p>Combine peças, viva histórias com a Fúria e a Suspiro e ajude a transformar o cantinho de outros gatinhos.</p></div><a class="btn-v2" href="jogos/index.html">Conheça os jogos ♡</a></section>
-
-    <section class="game-lab" id="brinque">
-      <div class="game-lab-head">
-        <div><span class="micro-tag">INTERATIVO • CAT LAB</span><h2>Brinque com as gatinhas</h2><p>Escolha uma das duas e brinque direto na página.</p></div>
-        <div class="game-tabs" role="tablist" aria-label="Escolha a gatinha"><button class="game-tab ativo" data-mode="furia">Fúria</button><button class="game-tab" data-mode="suspiro">Suspiro</button></div>
-      </div>
-
-      <div class="game-mode game-furia ativo" id="modeFuria">
-        <aside class="game-side dark">
-          <div class="mini-game-icon">🎮</div>
-          <h3>Brinque com<br>as gatinhas</h3>
-          <p>Colete os brilhinhos com a Fúria e suba de nível!</p>
-          <div class="game-stats">
-            <div><small>🐾 PONTOS</small><b id="furiaScore">540</b></div>
-            <div><small>✦ NÍVEL</small><b id="furiaLevel">3</b></div>
-          </div>
-          <small class="level-label">Próximo nível <span id="furiaPercent">70%</span></small>
-          <div class="level-track"><i id="furiaProgress" style="width:70%"></i></div>
-        </aside>
-        <div class="neon-board" id="furiaBoard">
-          <div class="scanline"></div>
-          <div class="furia-avatar game-avatar" id="furiaAvatar"><img src="assets/avatar-furia.svg" alt="Avatar da Fúria"></div>
-          <button class="spark s1" type="button" aria-label="Brilho">✦</button><button class="spark s2" type="button" aria-label="Brilho">✦</button><button class="spark s3" type="button" aria-label="Brilho">✦</button><button class="spark s4" type="button" aria-label="Brilho">✦</button>
-          <span class="game-tip">✦ Dica: quanto mais brilhinhos, mais pontos!</span>
-        </div>
-      </div>
-
-      <div class="game-mode game-suspiro" id="modeSuspiro">
-        <aside class="game-side light">
-          <div class="mini-game-icon cozy">🐾</div>
-          <h3>Brinque com<br>a Suspiro</h3>
-          <p>Mova o mouse pelo espaço: ele guia a Suspiro. Clique para soltar uma bolinha e ela corre para buscar.</p>
-          <div class="game-stats cozy"><div><small>🐾 PONTOS</small><b id="suspiroScore">0</b></div><div><small>🧶 BOLINHAS</small><b id="suspiroBalls">0</b></div></div>
-        </aside>
-        <div class="cozy-board" id="suspiroBoard">
-          <div class="room-wall"></div><div class="room-rug"></div><div class="room-bed"></div><div class="room-plant">♧</div><div class="room-scratcher"></div>
-          <div class="suspiro-avatar game-avatar" id="suspiroAvatar"><img src="assets/avatar-suspiro.svg" alt="Avatar da Suspiro"></div>
-          <div class="yarn-ball" id="suspiroBall" aria-hidden="true">🧶</div>
-          <span class="game-tip cozy-tip">mova o mouse para guiar • clique para jogar a bolinha ♡</span>
-        </div>
-      </div>
-    </section>
-    <section class="categorias-v2">
-      <a href="produtos.html?cat=Sousplat"><i>🐱</i><span>Sousplats</span></a>
-      <a href="produtos.html?cat=Bolinha"><i>🧶</i><span>Bolinhas de Crochê</span></a>
-      <a href="produtos.html?cat=Varetinha"><i>♡↗</i><span>Varetinhas</span></a>
-      <a href="produtos.html?cat=Kit"><i>🎁</i><span>Kits</span></a>
-      <a href="produtos.html?promo=1"><i>🏷</i><span>Promoções</span></a>
-    </section>
-
-    <section class="historia-v2" id="historia">
-      <div><span class="micro-tag">NOSSA HISTÓRIA ♡</span><h2>Suspiro & Fúria 🐾</h2><h3>inspiração que virou amor,<br>amor que virou marca.</h3><p>Elas chegaram e transformaram tudo. Cada produto é criado com o mesmo carinho que elas nos dão todos os dias. Porque aqui, tudo é feito para gatinhas e por quem ama gatinhas.</p><a class="btn-v2 secundario" href="produtos.html">Conheça a coleção ♡</a></div>
-      <img src="assets/hero-gatinhas.png" alt="Suspiro e Fúria juntas">
-    </section>
-
-    <section class="rodape-beneficios"><div>🚚 <b>Frete rápido e seguro</b><small>Para todo o Brasil</small></div><div>🔒 <b>Compra 100% segura</b><small>Ambiente protegido</small></div><div>💳 <b>Pagamento facilitado</b><small>PIX</small></div><div>♡ <b>Atendimento com amor</b><small>Fale com a gente</small></div></section>
-  </main>
-
-  <footer class="footer-v2" id="contato"><div class="footer-brand"><img src="assets/logo-coisas-de-gatinhas.jpeg" alt="Coisas de Gatinhas"><p>Feito com amor da Suspiro & Fúria<br>para o seu companheirinho.</p></div><div><b>Institucional</b><a href="#historia">Nossa História</a><a href="produtos.html">Produtos</a><a href="jogos/index.html">Jogos solidários</a><a href="admin.html">Administradora</a></div><div><b>Ajuda</b><a href="checkout.html">Como Comprar</a><a href="#contato">Trocas e Devoluções</a><a href="#contato">Fale Conosco</a></div><div><b>Newsletter</b><p>Receba novidades e promoções exclusivas ♡</p><div class="newsletter"><input placeholder="Seu melhor e-mail"><button>→</button></div></div></footer>
-  <div class="copyright">© 2026 Coisas de Gatinhas. Todos os direitos reservados.</div>
-  <script src="produtos.js"></script><script src="home-v2.js"></script>
-</body>
-</html>
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Conheça Fúria e Suspiro, descubra produtos para gatinhos e ajude a transformar um abrigo no Meu Cantinho Felino."><meta name="theme-color" content="#fffaf5"><title>Coisas de Gatinhas | Fúria & Suspiro</title><link rel="stylesheet" href="home-v3.css?v=20261229"></head>
+<body>
+<header class="site-header"><div class="shell header-inner">
+ <a href="index.html" class="brand"><img src="assets/logo-coisas-de-gatinhas.jpeg" alt=""><strong>Coisas de Gatinhas</strong></a>
+ <nav class="site-nav" aria-label="Navegação principal"><a href="index.html" aria-current="page">Início</a><a href="jogos/index.html">Missão Gatinhas</a><a href="produtos.html">Produtos</a><a href="#historia">Nossa história</a><a href="https://www.instagram.com/coisasdegatinhas/">Instagram</a></nav>
+ <a class="nav-action" href="jogos/meu-cantinho-felino/index.html">Jogar agora</a>
+</div></header>
+<main class="shell">
+ <section class="hero"><div><span class="eyebrow">Fúria & Suspiro</span><h1>Pequenas patinhas, <em>grandes histórias.</em></h1><p>Um cantinho para quem ama gatos. Acompanhe nossas gatinhas, descubra produtos cheios de carinho e embarque em uma aventura para transformar um abrigo felino.</p><div class="button-row"><a class="cta" href="jogos/index.html">Conhecer a aventura <span aria-hidden="true">→</span></a><a class="cta secondary" href="produtos.html">Ver produtos</a></div></div>
+ <div class="hero-visual"><img src="assets/hero-gatinhas.png" alt="Fúria e Suspiro juntas entre novelos e brinquedos"></div></section>
+ <section class="section" id="jogos"><article class="feature"><img src="jogos/meu-cantinho-felino/assets/shelter/room-10-complete.webp" alt="Abrigo felino reformado com refúgios, arranhadores e plataformas de escalada"><div class="feature-copy"><span class="eyebrow">Missão Gatinhas</span><h2>Meu Cantinho Felino</h2><p>Ajude Suspiro a recuperar uma antiga casa. Combine itens, organize materiais, encontre pares e resolva desafios para desbloquear caminhas, arranhadores e novas áreas.</p><div class="game-modes"><span>Merge</span><span>Organização</span><span>Memória</span><span>Trinca</span></div><div class="button-row"><a class="cta" href="jogos/meu-cantinho-felino/index.html">Jogar gratuitamente <span aria-hidden="true">→</span></a><a class="text-link" href="jogos/index.html">Como funciona</a></div></div></article></section>
+ <section class="section" id="produtos"><div class="section-heading"><div><h2>Para o dia a dia dos gatinhos</h2><p>Explore as categorias de produtos da Coisas de Gatinhas.</p></div><a class="text-link" href="produtos.html">Ver catálogo completo →</a></div><div class="collection-grid">
+ <a class="product-card" href="produtos.html?cat=Bolinha"><img loading="lazy" src="assets/bolinha.png" alt="Bolinhas de crochê para gatos"><div><span>Bolinhas</span><span aria-hidden="true">→</span></div></a>
+ <a class="product-card" href="produtos.html?cat=Varetinha"><img loading="lazy" src="assets/varetinha-coracao.png" alt="Varetinha com coração de crochê"><div><span>Varetinhas</span><span aria-hidden="true">→</span></div></a>
+ <a class="product-card" href="produtos.html?cat=Kit"><img loading="lazy" src="assets/kit-brincadeira.png" alt="Kit de brincadeiras para gatos"><div><span>Kits</span><span aria-hidden="true">→</span></div></a></div></section>
+ <section class="section story" id="historia"><div class="cat-pictures"><figure class="cat-card"><img loading="lazy" src="assets/furia-real.jpeg" alt="Fúria, nossa gatinha preta"><figcaption>Fúria</figcaption></figure><figure class="cat-card"><img loading="lazy" src="assets/suspiro-real.jpeg" alt="Suspiro, nossa gatinha clara"><figcaption>Suspiro</figcaption></figure></div><div><h2>Conheça nossas protagonistas</h2><p>Fúria e Suspiro são a inspiração da Coisas de Gatinhas. Entre ronrons, brincadeiras e pequenas aventuras, elas tornam o cotidiano mais especial — e deram vida à nossa história.</p><a class="cta secondary" href="https://www.instagram.com/coisasdegatinhas/">Acompanhar no Instagram</a></div></section>
+</main>
+<footer class="site-footer" id="contato"><div class="shell footer-inner"><small>© 2026 Coisas de Gatinhas</small><div class="footer-links"><a href="produtos.html">Catálogo</a><a href="checkout.html">Sacola</a><a href="jogos/index.html">Missão Gatinhas</a><a href="https://www.instagram.com/coisasdegatinhas/">Contato e Instagram</a></div></div></footer>
+</body></html>

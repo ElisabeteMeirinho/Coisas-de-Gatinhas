@@ -17,7 +17,7 @@ const REFORMS=[{id:'sala',name:'Sala da janela azul',need:1},{id:'cozinha',name:
 const CAPITULO={nome:'A Casa dos Recomeços',texto:'Ajude Suspiro e Fúria a recuperar um abrigo com a ajuda dos amigos da vila.'};
 const STOCK_SIZE=4;
 const validPiece=p=>p&&Object.hasOwn(CHAINS,p.c)&&Number.isInteger(p.l)&&p.l>=0&&p.l<CHAINS[p.c].length?{c:p.c,l:p.l}:null;
-const newState=()=>({energy:22,max:30,last:Date.now(),coins:260,stars:2,board:Array(25).fill(null),stock:Array(STOCK_SIZE).fill(null),discovered:{},pulls:{workshop:0,care:0},bonusClaimed:-1,bonusDelivered:0,bags:{},orders:[],delivered:0,reforms:[],gift:'',ch:0,chapterProgress:0,storySeen:{},storyUnlocked:1,storyVersion:2});
+const newState=()=>({energy:22,max:30,last:Date.now(),coins:260,stars:2,board:Array(25).fill(null),stock:Array(STOCK_SIZE).fill(null),discovered:{},pulls:{workshop:0,care:0},bonusClaimed:-1,bonusDelivered:0,challengeStage:0,challengeCredits:0,challengeWins:{sort:0,memory:0,match3:0},bags:{},orders:[],delivered:0,reforms:[],gift:'',ch:0,chapterProgress:0,storySeen:{},storyUnlocked:1,storyVersion:2});
 function normalizeState(raw){
  const legacy=!!raw&&raw.storyVersion!==2,s={...newState(),...(raw||{})};
  s.board=Array.isArray(s.board)&&s.board.length===25?s.board.map(validPiece):Array(25).fill(null);
@@ -31,5 +31,7 @@ function normalizeState(raw){
  s.max=30;s.energy=Math.max(0,Math.min(s.max,Number.isFinite(s.energy)?s.energy:22));s.last=Number.isFinite(s.last)?s.last:Date.now();s.coins=Math.max(0,Number.isFinite(s.coins)?s.coins:260);s.stars=Math.max(0,Number.isFinite(s.stars)?s.stars:2);
  s.storySeen=s.storySeen&&typeof s.storySeen==='object'?s.storySeen:{};
  if(legacy){s.ch=0;s.chapterProgress=0;s.storySeen={};s.storyUnlocked=1;s.storyVersion=2;s.orders=[];s.reforms=[];s.delivered=0;s.bonusClaimed=-1;}
+ s.challengeWins=Object.fromEntries(["sort","memory","match3"].map(k=>[k,Math.max(0,Number.isSafeInteger(s.challengeWins?.[k])?s.challengeWins[k]:0)]));
+ const target=s.ch<2?1:s.ch<6?2:3;s.challengeCredits=!legacy&&s.challengeStage===s.delivered&&Number.isInteger(s.challengeCredits)?Math.max(0,Math.min(target-1,s.challengeCredits)):0;s.challengeStage=s.delivered;
  return s;
 }

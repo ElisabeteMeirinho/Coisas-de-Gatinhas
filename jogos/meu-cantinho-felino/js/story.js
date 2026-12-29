@@ -17,7 +17,7 @@ init(){this.unlock();if(this.done())return;if(S.ch===0&&!S.storySeen[0]&&S.chapt
 taskIntro(){Orders.init();UI.board();UI.orders();UI.reform();UI.generator();UI.updateHint();Save.write(S)},
 unlock(){S.storyUnlocked=Math.min(10,S.ch+1);Save.write(S)},
 setLocked(value){this.locked=value;document.body.classList.toggle('intro-active',value);$('play-area').inert=value;$('nav').inert=value;$('room-nav').inert=value;},
-play(id,after){const ch=this.chapters[id];if(!ch||id>S.ch)return UI.toast('Este capítulo ainda está bloqueado.');this.end();const finish=()=>{S.storySeen[id]=true;this.setLocked(false);this.taskIntro();after?.();if(matchMedia('(max-width:799px)').matches)$('play-area').scrollIntoView({behavior:'smooth',block:'start'})};
+play(id,after){const ch=this.chapters[id];if(!ch||id>S.ch)return UI.toast('Este capítulo ainda está bloqueado.');this.end();const finish=()=>{S.storySeen[id]=true;this.setLocked(false);this.taskIntro();if(typeof ChallengeHub!=='undefined')ChallengeHub.select(ChallengeHub.pending||ChallengeHub.mode);after?.();if(matchMedia('(max-width:799px)').matches)$('play-area').scrollIntoView({behavior:'smooth',block:'start'})};
  if(id===0){this.setLocked(true);Cinema.openFilm(finish);return}
  this.setLocked(true);const scene=$('scene'),stage=document.createElement('div');stage.id='story-stage';stage.className='room-dialogue';scene.append(stage);scene.classList.add('story-active');let step=0;
  const render=()=>{const [speaker,name,line]=ch.scenes[step];stage.replaceChildren();const text=document.createElement('p'),who=document.createElement('strong'),lineEl=document.createElement('span'),next=document.createElement('button');who.textContent=name;lineEl.textContent=line;text.append(who,lineEl);next.textContent=step===ch.scenes.length-1?'Vamos jogar':'Continuar';next.onclick=()=>{if(++step<ch.scenes.length)render();else{this.end();finish()}};stage.append(text,next);if(speaker==='suspiro'||speaker==='furia')Characters.scene(speaker)};
@@ -27,12 +27,14 @@ library(){UI.open('<h2>Histórias da casa</h2><div class="chapter-list">'+this.c
 onDelivery(){
  const mission=S.ch*3+S.chapterProgress;
  S.chapterProgress++;S.delivered=Math.min(30,S.ch*3+S.chapterProgress);S.orders=[];
+ if(typeof ChallengeProgress!=='undefined')ChallengeProgress.reset();
  let message='Melhoria desbloqueada: '+Reforms.reward(mission)+'!';
  if(S.chapterProgress>=3){const chapter=this.cur();S.chapterProgress=0;S.ch++;S.coins+=50;Energy.add(5);S.stars++;this.unlock();message=this.done()?'Abrigo completo! Obrigado por cuidar das patinhas!':message+' Novo local liberado.'}
  if(S.ch>0&&S.ch<10)S.storySeen[S.ch]=true;
  $('furia').hidden=S.ch<2;
  const improvement=Reforms.delivered(mission);Orders.init();Save.write(S);Characters.react('party');$('say').textContent=improvement+'!';UI.hud();UI.board();UI.orders();UI.reform();UI.generator();UI.updateHint();UI.toast(message);
  if(this.done())$('say').textContent='O abrigo está pronto para acolher novas patinhas!';
+ if(typeof ChallengeHub!=='undefined')ChallengeHub.sync();
 },
 pct(){return Math.round(((S.ch*3+S.chapterProgress)/30)*100)}
 };

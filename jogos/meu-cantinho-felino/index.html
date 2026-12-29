@@ -4,15 +4,15 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#63347f">
 <title>Meu Cantinho Felino — A Casa dos Recomeços · Patinhas Play</title>
-<link rel="stylesheet" href="css/style.css?v=merge-20261229b">
+<link rel="stylesheet" href="css/style.css?v=aventura-20261229">
 </head>
 <body>
 <div id="app">
 <header class="game-header">
-  <div class="game-brand"><span class="logo">Patinhas Play</span><h1>Meu Cantinho Felino</h1></div>
+  <div class="game-brand"><a class="logo" href="../index.html" aria-label="Voltar ao portal de Missão Gatinhas">Patinhas Play</a><h1>Meu Cantinho Felino</h1></div>
   <div class="hud"><button id="energy" aria-label="Energia e recarga"></button><span id="coins"></span><span id="stars"></span><button id="gift" aria-label="Presente diário">🎁</button><button id="cfg" aria-label="Ajustes">⚙</button></div>
 </header>
-<nav id="nav" aria-label="Menu do jogo"><button data-p="play">🐾 Jogar</button><button data-p="abr">🏠 Casa</button><button data-p="cap">📖 Capítulos</button><button data-p="his">Histórias</button><button data-p="eve">Eventos</button><button data-p="loj">Loja</button></nav>
+<nav id="nav" aria-label="Menu do jogo"><button data-p="play">🐾 Jogar</button><button data-p="abr">🏠 Casa</button><button data-p="cap">📖 Capítulos</button><button data-p="his">Histórias</button><button data-p="loj">Energia</button></nav>
 <main>
   <div id="home-area">
     <div class="home-title"><div><small>A CASA DOS RECOMEÇOS</small><h2 id="home-chapter"></h2></div><span id="home-progress"></span></div>
@@ -21,6 +21,18 @@
     <aside id="reform"></aside>
   </div>
   <div id="play-area">
+    <section id="activity-summary" aria-label="Melhoria compartilhada">
+      <div class="activity-title"><div><small>PRÓXIMA MELHORIA</small><h2 id="activity-name"></h2></div><span id="activity-progress"></span></div>
+      <div class="activity-track"><i id="activity-fill"></i></div><p id="activity-hint"></p>
+      <nav id="activities" aria-label="Atividades do abrigo">
+        <button data-activity="merge" aria-pressed="true"><img src="assets/items/obra-1.webp" alt=""><span>Merge</span></button>
+        <button data-activity="sort" aria-pressed="false"><img src="assets/shelter/yarn-basket.webp" alt=""><span>Organizar</span></button>
+        <button data-activity="memory" aria-pressed="false"><img src="assets/items/brinquedo-2.webp" alt=""><span>Memória</span></button>
+        <button data-activity="match3" aria-pressed="false"><img src="assets/items/brinquedo-1.webp" alt=""><span>Trinca</span></button>
+      </nav>
+    </section>
+    <section id="challenge-area" aria-label="Desafio do abrigo" hidden></section>
+    <div id="merge-area">
     <section id="orders-panel" aria-label="Missão atual"><div class="orders-heading"><h2>Missão atual</h2><span id="mission-progress"></span></div><div id="orders"></div></section>
     <section id="boardWrap" aria-label="Tabuleiro de combinações">
       <div class="board-heading"><h2>Combine e restaure</h2><div class="board-actions"><button id="catalog" type="button" aria-label="Coleção de itens">Coleção</button><button id="hint" type="button" aria-label="Mostrar uma dica">✦ Dica</button></div></div>
@@ -33,11 +45,12 @@
       <div class="piece-info"><span id="piece-detail">Toque em uma peça para ver detalhes.</span><div class="piece-actions"><button id="store" type="button" hidden>Guardar</button><button id="sell" type="button" hidden>Vender</button></div></div>
 
     </section>
+    </div>
   </div>
 </main>
 <div id="ad-slot" hidden></div><div id="toast" role="status" aria-live="polite"></div>
 <div id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="card"><div id="mbody"></div><button id="mclose">Fechar</button></div></div>
 </div>
-<script src="js/data.js?v=merge-20261229b"></script><script src="js/save.js?v=merge-20261229b"></script><script src="js/energy.js?v=merge-20261229b"></script><script src="js/board.js?v=merge-20261229b"></script><script src="js/orders.js?v=merge-20261229b"></script><script src="js/reforms.js?v=merge-20261229b"></script><script src="js/characters.js?v=merge-20261229b"></script><script src="js/ads.js?v=merge-20261229b"></script><script src="js/ui.js?v=merge-20261229b"></script><script src="js/cinema.js?v=merge-20261229b"></script><script src="js/story.js?v=merge-20261229b"></script><script src="js/main.js?v=merge-20261229b"></script>
+<script src="js/data.js?v=aventura-20261229"></script><script src="js/save.js?v=aventura-20261229"></script><script src="js/energy.js?v=aventura-20261229"></script><script src="js/board.js?v=aventura-20261229"></script><script src="js/orders.js?v=aventura-20261229"></script><script src="js/reforms.js?v=aventura-20261229"></script><script src="js/characters.js?v=aventura-20261229"></script><script src="js/ads.js?v=aventura-20261229"></script><script src="js/ui.js?v=aventura-20261229"></script><script src="js/cinema.js?v=aventura-20261229"></script><script src="js/story.js?v=aventura-20261229"></script><script src="js/challenges.js?v=aventura-20261229"></script><script src="js/main.js?v=aventura-20261229"></script>
 </body></html>
 

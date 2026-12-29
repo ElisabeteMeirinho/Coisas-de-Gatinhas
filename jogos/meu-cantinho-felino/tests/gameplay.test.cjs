@@ -10,8 +10,8 @@ function boot(raw){
  if(raw)saved.set('mcf-v1',JSON.stringify(raw));
  const make=()=>({hidden:false,inert:false,dataset:{},style:{setProperty(){}},classList:{add(){},remove(){},toggle(){}},scrollIntoView(){},remove(){}});
  const ui={material:null,hud(){},board(){},orders(){},reform(){},generator(){},updateHint(){},hint(){},toast(m){this.lastToast=m},shake(){},panel(p){this.lastPanel=p},open(h){this.lastModal=h}};
- const context=vm.createContext({console,Date,Math,Number,JSON,Array,Object,URL,UI:ui,Characters:{react(){},action(){}},Cinema:{close(){},openFilm(done){this.finish=done}},document:{getElementById(id){if(!elements.has(id))elements.set(id,make());return elements.get(id)},body:make(),baseURI:'https://example.com/game/'},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},matchMedia:()=>({matches:false}),setTimeout:()=>0});
- for(const f of ['data','save','energy','board','orders','reforms','story'])vm.runInContext(fs.readFileSync(path.join(dir,f+'.js'),'utf8'),context);
+ const context=vm.createContext({console,Date,Math,Number,JSON,Array,Object,URL,UI:ui,Characters:{react(){},action(){}},Cinema:{close(){},openFilm(done){this.finish=done}},document:{querySelectorAll(){return []},getElementById(id){if(!elements.has(id))elements.set(id,make());return elements.get(id)},body:make(),baseURI:'https://example.com/game/'},localStorage:{getItem:k=>saved.get(k)||null,setItem:(k,v)=>saved.set(k,v),removeItem:k=>saved.delete(k)},matchMedia:()=>({matches:false}),setTimeout:()=>0,clearTimeout:()=>{}});
+ for(const f of ['data','save','energy','board','orders','reforms','story','challenges'])vm.runInContext(fs.readFileSync(path.join(dir,f+'.js'),'utf8'),context);
  const run=code=>vm.runInContext(code,context);
  run('let S=normalizeState(Save.load()); Orders.init(); Story.init()');
  if(run('Story.locked'))run('Cinema.finish()');
@@ -148,4 +148,49 @@ test('upgraded generators deliver periodic bonuses and discovery persists',()=>{
  const g=boot();g.run('S.ch=2;S.delivered=6;Orders.init();S.pulls.workshop=5;Board.done()');
  assert.equal(g.run('Board.nextBonus("workshop")'),1);g.run('Board.spawn("workshop")');const p=g.state.board[0];assert.equal(p.l,1);assert.equal(g.state.discovered[p.c],1);assert.equal(boot(g.state).state.discovered[p.c],1);
  assert.equal(g.run('Board.nextBonus("workshop")'),6);
+});
+
+test('sorting puzzles always have balanced contents and a reversible solution',()=>{
+ const g=boot();
+ for(const types of [3,4,5])for(const capacity of [3,4])for(let trial=0;trial<30;trial++){
+  const a=g.run('Puzzle.sort('+types+','+capacity+')');
+  assert.equal(a.rows.length,types+2);for(let c=0;c<types;c++)assert.equal(a.rows.flat().filter(x=>x===c).length,capacity);
+  assert.equal(g.run('Puzzle.sortWon('+JSON.stringify(a)+')'),false);
+  g.run('var sortGame='+JSON.stringify(a));
+  for(const [i,j] of a.solution){if(g.run('sortGame.won'))break;assert.equal(g.run('Puzzle.sortMove(sortGame,'+i+','+j+')'),true)}
+  assert.equal(g.run('sortGame.won'),true);
+ }
+});
+test('memory puzzle can be completed with matching pairs, mismatch clears',()=>{
+ const g=boot();g.run('var mem=Puzzle.memory(8)');
+ let a=g.run('mem.cards');let mismatch=a.findIndex(x=>x!==a[0]);g.run('Puzzle.memoryPick(mem,0);Puzzle.memoryPick(mem,'+mismatch+')');assert.equal(g.run('mem.second'),mismatch);g.run('Puzzle.memoryHide(mem)');assert.equal(g.run('mem.first'),null);
+ for(let i=0;i<8;i++){let p=a.map((x,j)=>x===i?j:-1).filter(x=>x>=0);g.run('Puzzle.memoryPick(mem,'+p[0]+');Puzzle.memoryPick(mem,'+p[1]+')')}
+ assert.equal(g.run('mem.won'),true)
+});
+test('match-3 starts stable with legal moves and a smart player can meet the target',()=>{
+ const g=boot();
+ for(const level of [0,4,9])for(let trial=0;trial<20;trial++){
+  g.run('var m3=Puzzle.match3('+level+')');assert.equal(g.run('Puzzle.matches(m3.board,m3.n).length'),0);assert.ok(g.run('Puzzle.legal(m3.board,m3.n)'));
+  // Pick a swap maximizing the immediate cleared tiles. Cascades add extra score.
+  g.run(`while(!m3.won&&!m3.lost){let best=null,score=0;for(let i=0;i<m3.board.length;i++)for(let j of [i+1,i+m3.n])if(Puzzle.neighbors(i,j,m3.n)){[m3.board[i],m3.board[j]]=[m3.board[j],m3.board[i]];let h=Puzzle.matches(m3.board,m3.n).length;[m3.board[i],m3.board[j]]=[m3.board[j],m3.board[i]];if(h>score){best=[i,j];score=h}}if(!best)throw Error('no moves');Puzzle.matchSwap(m3,...best)}`);
+  assert.equal(g.run('m3.won'),true)
+ }
+});
+test('challenge victory credits, saves and installs the same renovation; cannot claim twice',()=>{
+ const g=boot();g.run('S.ch=2;S.chapterProgress=0;S.delivered=6;ChallengeProgress.reset();Orders.init();S.board[4]={c:"obra",l:0};Board.done();var a={kind:"memory",won:true}');
+ assert.equal(g.run('ChallengeProgress.award(a,6).completed'),false);assert.equal(g.state.challengeCredits,1);assert.equal(g.state.delivered,6);assert.equal(g.run('ChallengeProgress.award(a,6)'),false);
+ const next=boot(g.state);assert.equal(next.state.challengeCredits,1);assert.equal(next.run('ChallengeProgress.award({kind:"sort",won:true},6).completed'),true);assert.equal(next.state.delivered,7);assert.equal(next.state.challengeCredits,0);assert.equal(next.state.board[4].c,'obra');assert.equal(next.run('Reforms.roomStage(2)'),1);
+ assert.equal(next.run('ChallengeProgress.award({kind:"sort",won:true},6)'),false);
+});
+test('all 30 shelter improvements are attainable via rotating minigames and preserve merge progress',()=>{
+ const g=boot();let wins=0;for(let i=0;i<30;i++){
+  let count=g.run('ChallengeProgress.target()');for(let j=0;j<count;j++){const kind=['sort','memory','match3'][(i+j)%3];assert.ok(g.run('ChallengeProgress.award({kind:'+JSON.stringify(kind)+',won:true},'+i+')'));wins++}
+  assert.equal(g.state.delivered,i+1);assert.equal(g.state.challengeCredits,0);assert.equal(g.run('Reforms.stage()'),i+1)
+ }
+ assert.equal(g.run('Story.done()'),true);assert.equal(g.state.reforms.length,10);assert.equal(Object.values(g.state.challengeWins).reduce((a,b)=>a+b,0),wins);
+ let original=g.state.coins;g.run('ChallengeProgress.award({kind:"sort",won:true},30)');assert.equal(g.state.coins,original)
+});
+test('winning via merge after a partial challenge resets the credits without losing inventory',()=>{
+ const g=boot();g.run('S.ch=2;S.chapterProgress=0;S.delivered=6;ChallengeProgress.reset();Orders.init();ChallengeProgress.award({kind:"memory",won:true},6);S.board[0]={c:"obra",l:3};S.board[1]={c:"tecido",l:2};Board.done()');
+ assert.equal(g.state.challengeCredits,1);assert.equal(g.run('Orders.deliver(0)'),true);assert.equal(g.state.delivered,7);assert.equal(g.state.challengeCredits,0)
 });
