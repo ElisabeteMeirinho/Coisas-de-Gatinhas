@@ -74,3 +74,7 @@
 .path-tile .segment.left{left:0}.path-tile .segment.right{right:0}.path-tile .segment.up,.path-tile .segment.down{height:55%;width:19%;left:40.5%;top:0}.path-tile .segment.down{top:auto;bottom:0}
 .route-paw{display:grid;place-items:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;width:35%;height:35%;border-radius:50%;background:var(--route);color:white;font-size:clamp(8px,2vw,14px);line-height:1}
 @media(max-width:450px){.fit-frame{padding:7px;border-radius:18px}.fit-cat{padding:6px}.fit-tray{gap:6px;min-height:98px}.search-window{max-height:62vh}.path-guide .pose-art,.path-guide .art{width:20px;height:23px}.path-board{gap:2px;padding:3px}.match-goal{grid-template-columns:30px auto}.match-goal .art{width:30px}.match-goal small{font-size:9px}.match-goals{gap:6px}.match-tile{padding:2px}}
+/* Avoid an inaccessible horizontal tray on touch devices. */
+.fit-tray{flex-wrap:wrap;justify-content:center;overflow:visible}
+.fit-cat{flex:1 0 auto;max-width:145px}
+.match-tile{touch-action:none}
