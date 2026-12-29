@@ -102,3 +102,94 @@
 .fit-selected .fit-mask{background:#ffdf9b;box-shadow:inset 0 0 0 3px #bd7e3f,inset 0 0 12px #e6a04e44}
 .fit-cell.chosen{background:#ffe5b3}
 @media(max-width:450px){.fit-rotate-pin{width:44px;height:44px;right:2px;top:2px;font-size:29px}}
+
+/* Illustrated navigation and a room-first renovation workspace. */
+.dock button{gap:2px;min-height:65px}
+.dock-icon{width:39px;height:39px;object-fit:contain;display:block;filter:drop-shadow(0 1px 1px #6e402433)}
+.dock button.active .dock-icon{filter:drop-shadow(0 2px 2px #663d373b)}
+.game-card{gap:10px}
+.game-card .game-icon{width:clamp(58px,8vw,88px);height:auto;aspect-ratio:1;object-fit:contain;flex-shrink:0;display:block}
+.game-card>div{min-width:0;flex:1}
+.home .shelter-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;padding:12px}
+.shelter-layout .scene-shell{padding:0;background:none;border-radius:21px;overflow:hidden;width:100%;max-width:540px;align-self:start;border:1px solid #c99b74;box-shadow:0 5px 15px #78482425}
+.shelter-layout .scene-shell .scene{max-height:none;max-width:none;width:100%;border:none;box-shadow:none}
+.scene.abandoned{background-image:url(assets/salas-abandonadas.webp)}
+.wall-color{position:absolute;inset:0;z-index:1;pointer-events:none;background:var(--wall-color);mix-blend-mode:color;mask-image:url(assets/parede-0.png);mask-size:100% 100%;mask-repeat:no-repeat;opacity:.95}
+.room-1 .wall-color{mask-image:url(assets/parede-1.png)}
+.scene .prop{z-index:2}
+.scene .prop .art{transform:scaleX(var(--mirror,1))}
+.scene .debris{position:absolute;transform:translate(-50%,-50%);z-index:5;background:none;padding:0;aspect-ratio:1;border:0;display:grid;place-items:center;cursor:pointer;filter:drop-shadow(0 3px 3px #543a2940)}
+.debris img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.debris span{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;padding:3px 8px;border-radius:100px;background:#fff3da;color:#7c4b35;font-size:10px;font-weight:800;box-shadow:0 2px 3px #5e392b42}
+.scene .debris:hover{filter:brightness(1.1) drop-shadow(0 0 5px #ffe7a8)}
+.scene.furniture-edit .prop{cursor:grab;touch-action:none}
+.scene.furniture-edit .prop.dragging{z-index:8;cursor:grabbing}
+.scene.furniture-edit .prop-selected{outline:2px dashed #fff2c7;outline-offset:-4px;border-radius:12px;z-index:6;filter:drop-shadow(0 0 4px #6f4325)}
+.scene.furniture-edit .cat-character{pointer-events:none}
+.scene.placing{cursor:crosshair}
+.placement-guide{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);border-radius:30px;background:#fff2db;padding:6px 12px;z-index:8;pointer-events:none;font-size:12px;font-weight:800;white-space:nowrap}
+.scene.placing:before{content:'';position:absolute;z-index:1;border:2px dashed #fff0cd;pointer-events:none;background:#fff0cd15;border-radius:12px;left:4%;right:4%;top:54%;bottom:7%}
+.scene.placing[data-kind="wall"]:before{top:17%;bottom:55%}
+.shelter-side{display:grid;align-content:start;gap:12px;min-width:0}
+.reno-card{background:#fff5e4;border:1px solid #dab48b;border-radius:18px;padding:16px;box-shadow:0 2px 0 #d4ad89}
+.reno-card h2{margin:0 0 6px;line-height:1.1;font-size:23px}
+.reno-card p{margin:4px 0 12px;font-size:13px;color:#865f48;line-height:1.4}
+.reno-card .progress{margin:9px 0 12px}
+.room-status{display:inline-block;padding:3px 8px;border-radius:20px;background:#eeddc3;color:#886046;font-weight:800;font-size:11px;margin-bottom:9px}
+.shelter-actions{display:grid;gap:8px}
+.shelter-actions .btn,.furniture-card>.btn{width:100%;min-height:43px}
+.comfort-goal{display:flex;width:100%;align-items:center;text-align:left;background:#f9e9d0;border:1px solid #e1c6a4;border-radius:13px;gap:8px;padding:6px;margin-top:6px}
+.comfort-goal .art{width:47px;flex-shrink:0}
+.comfort-goal>span:nth-child(2){flex:1;display:grid}
+.comfort-goal small{font-size:11px;color:#89664d}
+.comfort-goal>span:last-child{padding-right:7px;font-weight:800;color:#7b926c}
+.edit-title{padding:12px 14px;margin:0;justify-content:space-between}
+.edit-title h2{font-size:22px;text-align:center}
+.edit-tabs{display:grid;grid-template-columns:1fr 1fr;padding:5px;background:#ead0b5;margin:0 12px;border-radius:15px;gap:5px}
+.edit-tabs button{min-height:44px;border-radius:11px;background:none;color:#785137;font-weight:800;border:1px solid transparent}
+.edit-tabs button.active{background:#fff1dc;border-color:#d4ae85;box-shadow:0 2px 0 #c29a75}
+.reno-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.reno-percent{font-weight:900;background:#fae6c7;padding:7px 10px;border:1px solid #d9b28b;border-radius:12px}
+.reno-step{display:flex;gap:8px;align-items:center;padding:12px 0 9px;border-top:1px solid #ead6bd}
+.reno-step>div{flex:1;display:grid;gap:2px;min-width:0}
+.reno-step b{font-size:14px;line-height:1.1}
+.reno-step small{font-size:11px;color:#89664d}
+.step-icon{border-radius:50%;width:28px;height:28px;display:grid;place-items:center;background:#eedac0;font-weight:900;flex-shrink:0}
+.complete .step-icon{background:#dce8d3;color:#58774f}
+.reno-step .btn{font-size:11px;min-height:33px;padding:6px 8px;white-space:nowrap}
+.debris-list{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:3px 0 12px}
+.debris-list button{display:grid;place-items:center;background:#f7e8d3;border-radius:10px;border:1px solid #dfc3a2;font-size:10px;min-width:0;padding:3px}
+.debris-list img{width:100%;max-width:58px;aspect-ratio:1;object-fit:contain}
+.debris-list small{line-height:1.05;min-height:22px;font-size:10px}
+.debris-list button.cleaned{opacity:.48}
+.paint-palette{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0}
+.paint-option{min-width:0;display:grid;justify-items:center;background:#f8ecd8;border:1px solid #e2c8a7;border-radius:12px;padding:7px 2px;gap:4px}
+.paint-option span{width:35px;height:35px;border-radius:50%;background:var(--paint);box-shadow:inset 0 0 0 1px #6d443c3a}
+.paint-option.active{border:2px solid #c98375;padding:6px 1px;background:#fbe4d6}
+.paint-option small{font-size:11px;line-height:1.1}
+.paint-option:disabled{opacity:.4}
+.funding{display:grid;gap:6px}
+.furniture-card .inventory{padding:7px 0 12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.furniture-card .inventory button{min-width:0;padding:5px;font-size:12px;display:grid;justify-items:center;gap:2px}
+.furniture-card .inventory .art{max-width:65px;width:100%}
+.furniture-card .inventory small{font-size:10px}
+.selected-item{display:flex;align-items:center;gap:10px;padding:6px;background:#f8e3ca;border:1px solid #dfb78d;border-radius:12px}
+.selected-item .art{width:58px}
+.selected-item div{display:grid}
+.selected-item small{color:#89664d}
+.furniture-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+.furniture-tools .btn{font-size:12px;padding:6px;min-height:36px}
+@media(min-width:701px){
+ .home .shelter-layout{grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);padding:16px 24px 22px;gap:18px;align-items:start}
+ .dock-icon{width:45px;height:45px}
+ .dock button{min-height:68px}
+ .reno-card{padding:18px}
+}
+@media(max-width:410px){
+ .dock-icon{width:34px;height:34px}
+ .dock button{min-height:61px}
+ .game-card .game-icon{width:46px}
+ .shelter-layout .scene-shell{border-radius:15px}
+ .home .shelter-layout{padding:8px}
+ .furniture-card .inventory .art{width:58px}
+}

@@ -59,3 +59,24 @@ test('encaixe: gira peça instalada sem sobrepor ou retirar outra; se bloqueada 
  const blocked=make();assert(F.fitPlace(blocked,'A',1,1,0));assert(F.fitPlace(blocked,'B',1,0,0));assert(F.fitPlace(blocked,'C',1,2,0));const before=structuredClone(blocked);
  assert(!F.fitRotate(blocked,'A'));assert.deepEqual(blocked,before);
 });
+
+test('reforma: limpeza única, custo e pintura desbloqueada, com progresso persistente',()=>{
+ const s=F.newState();assert.equal(F.roomProgress(s,0),0);assert.equal(F.restoreRoom(s,0),false);assert.equal(F.setPaint(s,0,'rose'),false);
+ assert.equal(F.cleanDebris(s,0,0),true);assert.equal(F.cleanDebris(s,0,0),false);
+ for(let i=1;i<4;i++)assert.equal(F.cleanDebris(s,0,i),true);
+ assert.equal(F.roomProgress(s,0),80);assert.equal(F.restoreRoom(s,0),false);s.coins=200;
+ assert.equal(F.restoreRoom(s,0),true);assert.equal(s.coins,80);assert.equal(F.restoreRoom(s,0),false);
+ assert.equal(F.setPaint(s,0,'rose'),true);assert.equal(F.setPaint(s,0,'invalid'),false);
+ const copy=F.normalise(JSON.parse(JSON.stringify(s)));assert.equal(copy.renovation[0].paint,'rose');assert.equal(F.roomProgress(copy,0),100);assert.equal(F.cleanDebris(copy,1,0),false);
+});
+test('móveis livres mantêm compras antigas e movem, redimensionam e espelham um único objeto',()=>{
+ const s=F.normalise({version:1,coins:900,owned:['bed','bridge'],placements:{'0:floor1':'bed'},furia:true});
+ assert.equal(s.coins,900);assert.equal(F.getPlacement(s,'bed').x,20);
+ assert.equal(F.placeAt(s,'bed',0,60,78,1.1,true),true);
+ assert.deepEqual(F.getPlacement(s,'bed'),{room:0,x:60,y:78,scale:1.1,flip:true});
+ assert.equal(F.placedCount(s),1);assert.equal(F.placeAt(s,'bridge',0,50,95),true);
+ assert.equal(F.getPlacement(s,'bridge').y,44);assert.equal(F.placeAt(s,'bed',1,50,70),false);
+ s.unlocked=2;assert.equal(F.placeAt(s,'bed',1,55,75),true);assert.equal(F.placedCount(s),2);
+ assert.equal(F.getPlacement(F.normalise(JSON.parse(JSON.stringify(s))),'bed').room,1);
+ assert.equal(F.remove(s,'bed'),true);assert.equal(F.getPlacement(s,'bed'),null);assert.ok(s.owned.includes('bed'));
+});

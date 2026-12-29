@@ -21,13 +21,36 @@ const SLOTS=[
 ];
 const rewards={merge:90,encaixe:110,busca:85,trinca:120,caminho:110};
 const reward=(mode,level)=>rewards[mode]+Math.min(100,(level-1)*8);
-const newState=()=>({version:1,coins:80,affection:0,unlocked:1,owned:[],placements:{},levels:Object.fromEntries(MODES.map(x=>[x,1])),rounds:{},wins:Object.fromEntries(MODES.map(x=>[x,0])),album:0,furia:false});
-function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:Object.fromEntries(Object.entries(raw.rounds||{}).filter(([k,v])=>k==="merge"||(MODES.includes(k)&&v?.design===2)))}}
+const DEBRIS=[{name:'Papéis velhos',x:17,y:69,size:25},{name:'Caixa rasgada',x:81,y:66,size:27},{name:'Folhas e poeira',x:42,y:86,size:24},{name:'Pano sujo',x:78,y:89,size:25}];
+const PAINTS=[{id:'original',name:'Original',color:null},{id:'rose',name:'Rosa antigo',color:'#cb8e98'},{id:'lavender',name:'Lavanda',color:'#a89ac9'},{id:'blue',name:'Azul sereno',color:'#7eafc8'},{id:'sage',name:'Verde sálvia',color:'#91b599'},{id:'cream',name:'Creme',color:'#e9d6b2'}];
+const RESTORE_COST=120;
+const blankRoom=()=>({cleaned:[],restored:false,paint:'original'});
+const newState=()=>({version:1,coins:80,affection:0,unlocked:1,owned:[],placements:{},positions:{},renovation:[blankRoom(),blankRoom()],levels:Object.fromEntries(MODES.map(x=>[x,1])),rounds:{},wins:Object.fromEntries(MODES.map(x=>[x,0])),album:0,furia:false});
+function normalise(raw){const base=newState();if(!raw||raw.version!==1)return base;return {...base,...raw,coins:Math.max(0,Math.floor(Number(raw.coins)||0)),owned:[...new Set(Array.isArray(raw.owned)?raw.owned.filter(x=>byId(x)):[])],placements:raw.placements||{},positions:raw.positions&&typeof raw.positions==='object'?raw.positions:{},renovation:base.renovation.map((_,i)=>{const r=raw.renovation?.[i];return {cleaned:[...new Set(Array.isArray(r?.cleaned)?r.cleaned.filter(x=>Number.isInteger(x)&&DEBRIS[x]):[])],restored:r?.restored===true,paint:PAINTS.some(p=>p.id===r?.paint)?r.paint:'original'}}),levels:{...base.levels,...raw.levels},wins:{...base.wins,...raw.wins},rounds:Object.fromEntries(Object.entries(raw.rounds||{}).filter(([k,v])=>k==="merge"||(MODES.includes(k)&&v?.design===2)))}}
 function canBuy(s,id){const t=byId(id);return !!t&&!s.owned.includes(id)&&s.coins>=t.price}
 function buy(s,id){if(!canBuy(s,id))return false;s.owned.push(id);s.coins-=byId(id).price;return true}
 function placedCount(s){return Object.keys(s.placements).length}
-function place(s,id,room,slot){const t=byId(id),p=SLOTS.find(x=>x.id===slot);if(!t||!s.owned.includes(id)||!p||p.kind!==t.kind||room<0||room>=s.unlocked)return false;const dest=room+':'+slot; if(s.placements[dest]&&s.placements[dest]!==id)return false;for(const [k,v] of Object.entries(s.placements))if(v===id)delete s.placements[k];s.placements[dest]=id;if(placedCount(s)>=2)s.furia=true;return true}
-function remove(s,id){for(const [k,v] of Object.entries(s.placements))if(v===id){delete s.placements[k];return true}return false}
+function place(s,id,room,slot){const t=byId(id),p=SLOTS.find(x=>x.id===slot);if(!t||!s.owned.includes(id)||!p||p.kind!==t.kind||room<0||room>=s.unlocked)return false;const dest=room+':'+slot; if(s.placements[dest]&&s.placements[dest]!==id)return false;for(const [k,v] of Object.entries(s.placements))if(v===id)delete s.placements[k];s.placements[dest]=id;delete s.positions[id];if(placedCount(s)>=2)s.furia=true;return true}
+function remove(s,id){for(const [k,v] of Object.entries(s.placements))if(v===id){delete s.placements[k];delete s.positions[id];return true}return false}
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+function getPlacement(s,id){
+ const key=Object.keys(s.placements).find(k=>s.placements[k]===id);if(!key)return null;
+ const [room,slot]=key.split(':'),custom=s.positions?.[id],legacy=SLOTS.find(x=>x.id===slot);
+ if(custom&&custom.room===Number(room)&&Number.isFinite(custom.x)&&Number.isFinite(custom.y))return {room:Number(room),x:custom.x,y:custom.y,scale:Number.isFinite(custom.scale)?clamp(custom.scale,.65,1.2):1,flip:!!custom.flip};
+ return legacy?{room:Number(room),x:legacy.x,y:legacy.y,scale:1,flip:false}:null;
+}
+function placeAt(s,id,room,x,y,scale,flip){
+ const item=byId(id),old=getPlacement(s,id);if(!item||!s.owned.includes(id)||!Number.isInteger(room)||room<0||room>=s.unlocked||!Number.isFinite(x)||!Number.isFinite(y))return false;
+ scale=clamp(Number.isFinite(scale)?scale:old?.scale??1,.65,1.2);const half=item.size*scale/2;
+ x=clamp(x,half+1,99-half);y=clamp(y,item.kind==='wall'?18:Math.max(55,48+half*.45),item.kind==='wall'?44:Math.min(92,99-half*.45));
+ for(const [k,v] of Object.entries(s.placements))if(v===id)delete s.placements[k];
+ s.placements[room+':free-'+id]=id;s.positions[id]={room,x,y,scale,flip:flip??old?.flip??false};
+ if(placedCount(s)>=2)s.furia=true;return true;
+}
+function cleanDebris(s,room,id){const r=s.renovation[room];if(!r||room>=s.unlocked||r.restored||!Number.isInteger(id)||!DEBRIS[id]||r.cleaned.includes(id))return false;r.cleaned.push(id);return true}
+function restoreRoom(s,room){const r=s.renovation[room];if(!r||room>=s.unlocked||r.restored||r.cleaned.length!==DEBRIS.length||s.coins<RESTORE_COST)return false;s.coins-=RESTORE_COST;r.restored=true;return true}
+function setPaint(s,room,id){const r=s.renovation[room];if(!r?.restored||room>=s.unlocked||!PAINTS.some(x=>x.id===id))return false;r.paint=id;return true}
+function roomProgress(s,room){const r=s.renovation[room];return r?.restored?100:r?Math.round(r.cleaned.length/(DEBRIS.length+1)*100):0}
 function expand(s){if(s.unlocked!==1||placedCount(s)<2||s.coins<250)return false;s.coins-=250;s.unlocked=2;return true}
 function win(s,mode,r){if(!MODES.includes(mode)||!r||r.rewarded||r.done||s.rounds[mode]!==r||r.level!==s.levels[mode]||!isComplete(mode,r))return 0;const amount=reward(mode,r.level);r.done=true;r.rewarded=true;r.earned=amount;s.coins+=amount;s.wins[mode]++;s.levels[mode]++;s.affection=Math.min(100,s.affection+6);return amount}
 function shuffle(a,rng=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -153,5 +176,5 @@ function pathUndo(r){if(r.done||!r.history.length)return false;r.paths=r.history
 function pathHint(r){const t=r.routes.find(v=>JSON.stringify(r.paths[v.id])!==JSON.stringify(v.solution));if(!t)return false;pathSnapshot(r);const cells=new Set(t.solution);for(const x of r.routes){if(x.id===t.id)continue;if(r.paths[x.id].some(c=>cells.has(c)))r.paths[x.id]=[x.start]}r.paths[t.id]=t.solution.slice();r.hints++;return true}
 function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level);case'trinca':return matchRound(level,rng);case'caminho':return pathRound(level,rng);default:throw Error('Modo inválido')}}
 function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.targets.length>0&&r.found.length===r.targets.length;case'trinca':return matchComplete(r);case'caminho':return pathComplete(r);default:return false}}
-return {MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
+return {DEBRIS,PAINTS,RESTORE_COST,cleanDebris,restoreRoom,setPaint,roomProgress,getPlacement,placeAt,MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
 });
