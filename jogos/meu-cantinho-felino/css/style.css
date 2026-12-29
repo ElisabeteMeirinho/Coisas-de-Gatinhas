@@ -484,3 +484,65 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,475px);gap:16px;a
 .intro-active #room-nav{opacity:.5;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#room-props .room-prop.prop-reveal{animation:none}}
 @media(max-width:799px){#room-nav{margin-top:0}#room-label{font-size:.76rem}.order-meta .visual-reward{font-size:.66rem}}
+
+
+/* Merge season: compact requests, visual progression and a usable four-slot depot. */
+.board-actions,.piece-actions,.room-tools{display:flex;align-items:center;gap:5px;flex-shrink:0}
+#catalog,#store{background:#fff7ec;color:#53316b;border-radius:10px;font-size:.75rem;min-height:34px;padding:6px 9px;white-space:nowrap}
+#store[hidden]{display:none}
+#orders{display:grid;gap:7px}
+.merge-order{padding:9px 10px;border:1px solid #e9d9e5;border-radius:12px;background:#fffdf9;min-width:0}
+.merge-order-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;color:#4c315b}
+.merge-order-head strong{font-size:.86rem;line-height:1.25;min-width:0}
+.merge-order-head small{font-size:.72rem;white-space:nowrap;color:#805521;font-weight:750}
+.merge-order-content{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.requirements{display:flex;gap:7px;flex:1;min-width:0}
+.requirement{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;width:76px;min-width:0;max-width:48%;color:#5d4266}
+.req-art{height:48px;width:55px;max-width:100%;position:relative;display:grid;place-items:center;background:#f7e8db;border:1px solid #ead7c6;border-radius:9px}
+.req-art img{height:91%;width:91%;object-fit:contain}
+.req-art b{position:absolute;bottom:0;right:-5px;font-size:.67rem;background:#f9e0a7;border-radius:6px;color:#614728;border:1px solid white;line-height:1.45;padding:0 4px}
+.requirement.complete .req-art{border-color:#62a074;background:#edf7ea}
+.requirement.complete .req-art b{background:#367748;color:#fff}
+.requirement span{font-size:.65rem;line-height:1.1;overflow-wrap:anywhere}
+.merge-order .deliver{font-size:.72rem;min-width:82px;min-height:40px;background:#f0e6f0;border-radius:10px;color:#674c70;white-space:nowrap;padding:6px 8px}
+.merge-order .deliver:disabled{opacity:1}
+.merge-order-ready{background:#f6fff3;border-color:#74a780}
+.merge-order-ready .deliver{background:#38794c;color:#fff;box-shadow:0 2px 0 #215634}
+.reward-preview,.bonus-note{display:block;margin-top:5px;font-size:.67rem;font-weight:650;color:#527257}
+.bonus-order{background:#fff8eb;border-color:#e9d7b6;padding:6px 9px}
+.bonus-order .merge-order-content{margin-top:2px}
+.bonus-order .requirement{flex-direction:row;text-align:left;width:100%;max-width:100%;gap:8px}
+.bonus-order .req-art{width:35px;height:35px;flex:none}
+.bonus-note{font-weight:500;color:#886d49}
+.stock-strip{display:flex;align-items:center;gap:8px;margin:7px auto 0;background:#6a43875c;color:#fff9ff;padding:6px 8px;border-radius:10px;max-width:420px}
+.stock-strip>div:first-child{flex:1;min-width:0}
+.stock-strip strong{display:block;font-size:.72rem}
+.stock-strip small{font-size:.63rem;display:block;line-height:1.2;color:#f9e7ff}
+#stock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:0 1 190px}
+.stock-slot{position:relative;width:100%;aspect-ratio:1;border-radius:7px;padding:0;background:#f8e9ce;display:grid;place-items:center;min-height:0;color:#8a638c;box-shadow:none;border:1px solid #edcfb7;font-size:.9rem}
+.stock-slot img{width:90%;height:90%;object-fit:contain}
+.stock-slot span{position:absolute;right:1px;bottom:1px;border-radius:4px;background:#fff;color:#6d4785;font-size:.59rem;padding:1px 3px}
+.stock-slot:disabled{opacity:.55}
+.source-button.bonus-ready{outline:2px solid #fff0a4;box-shadow:0 0 12px #ffe68e}
+#collection-list{max-height:55vh;overflow:auto}
+#collection-list h3{margin:12px 0 6px;color:#56336c;font-size:.92rem}
+.collection-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.collection-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:#fbf0e5;border-radius:10px;border:1px solid #e9d8ca;padding:6px;text-align:center;color:#553b61}
+.collection-item img,.collection-item>span{width:50px;height:50px;object-fit:contain}
+.collection-item>span{display:grid;place-items:center;font-size:1.4rem;font-weight:800;color:#896e95;background:#ede1ed;border-radius:10px}
+.collection-item small{font-size:.68rem}
+.collection-item.undiscovered{background:#f1eaf2}
+.room-dialogue{position:absolute;bottom:5%;left:5%;right:5%;z-index:9;border-radius:13px;background:#2a1d28dc;padding:9px 12px;color:#fff;display:flex;align-items:flex-end;gap:10px}
+.room-dialogue p{margin:0;flex:1;color:white;font-size:clamp(.74rem,1.5vw,.95rem);line-height:1.35}
+.room-dialogue strong,.room-dialogue span{display:block}
+.room-dialogue strong{color:#f5d18f;margin-bottom:3px}
+.room-dialogue button{background:#f2d58c;color:#53316b;padding:7px 10px;font-size:.75rem;min-height:33px}
+@media(max-width:799px){.merge-order-head strong{font-size:.8rem}.merge-order-head small{font-size:.65rem}.merge-order .deliver{min-width:72px;min-height:36px;font-size:.67rem}.req-art{height:43px;width:48px}.requirement{width:66px}.stock-strip{max-width:380px}.stock-slot{max-height:39px}.board-actions{gap:4px}.room-tools button{font-size:.66rem;padding:5px 7px}.stock-strip small{font-size:.59rem}}
+@media(max-width:350px){.merge-order-head strong{font-size:.75rem}.merge-order-head small{font-size:.59rem}.board-heading h2{font-size:.85rem}#catalog,#hint{font-size:.68rem;padding:5px 7px}.req-art{width:43px;height:40px}.requirements{gap:5px}.piece-actions{gap:3px}#store,#sell{font-size:.63rem;padding:4px 6px}}
+/* Keep the optional delivery compact so the merge board remains the primary action. */
+.bonus-order{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:7px;align-items:center}
+.bonus-order .merge-order-head{display:block}
+.bonus-order .merge-order-head small{display:block;margin-top:3px}
+.bonus-order .merge-order-content{margin:0}
+.bonus-order .bonus-note{grid-column:1/-1;margin-top:2px}
+@media(max-width:420px){.bonus-order{grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr)}.bonus-order .requirement span{font-size:.57rem}.bonus-order .req-art{width:30px;height:30px}.bonus-order .merge-order-head strong{font-size:.71rem}.bonus-order .merge-order-content{gap:4px}}
