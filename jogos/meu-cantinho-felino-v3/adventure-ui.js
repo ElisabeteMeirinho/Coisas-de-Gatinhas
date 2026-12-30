@@ -30,39 +30,57 @@ function storyWrap(title,kicker,description,visual,side){
  return '<section class="story-screen">'+storyStageHead(title,kicker,description)+'<div class="chapter-trail" aria-label="Capítulo '+chapter+' de 3">'+A.CHAPTERS.slice(0,3).map((c,i)=>'<div class="'+(S.story.stage>=c.end?'complete':i+1===chapter?'current':'')+'"><span>'+(S.story.stage>=c.end?'✓':i+1)+'</span><small>'+c.name+'</small></div>').join('')+'</div><div class="story-layout">'+visual+side+'</div></section>';
 }
 function message(fallback){return lastStoryText||fallback}
+/* Single interactive canvas; captions and progress are part of the scene. */
+function liveHud(title,kicker,done,total,meter='Progresso'){
+ return '<div class="live-hud"><div><small>'+kicker+'</small><h1>'+title+'</h1></div><div class="live-status"><span>'+meter+' '+done+'/'+total+'</span>'+progress(total?100*done/total:100)+'</div></div>';
+}
+function liveCaption(prompt){
+ return '<div class="live-caption"><span class="live-instruction" role="status" aria-live="polite">'+prompt+'</span><button class="live-help" data-action="scene-hint" aria-label="Mostrar dica" title="Mostrar dica">?</button></div>';
+}
+function liveStory(title,kicker,file,alt,extra,prompt,done,total,opts={}){
+ const ratio=opts.portrait?'0.75':'1.7854';
+ return '<section class="live-story"><div class="live-stage '+(opts.portrait?'portrait-stage':'')+'" style="--ratio:'+ratio+'"><img class="live-image" src="'+storyAssets+file+'" alt="'+alt+'" draggable="false">'+liveHud(title,kicker,done,total,opts.meter)+extra+liveCaption(prompt)+'</div><button class="live-chapters" data-action="go" data-page="chapters">▤ Capítulos da história</button></section>';
+}
 function storyUI(){
- const stage=A.stage(S),ch=A.chapter(S);let visual,side;
+ const stage=A.stage(S);
  if(CARE_SCENES[stage])return careSceneUI(stage);
  switch(stage){
- case 'search':
-  visual=storyFrame('rescue-rain.webp','Varanda de uma casa antiga em uma noite chuvosa. Uma caixa de papelão esconde uma gatinha.',hotspot('bush','Arbustos',15,52)+hotspot('door','Porta',76,40)+hotspot('box','Caixa',37,66), 'rain-scene');
-  side=storyCard('De onde veio o miado?',message('A chuva não para. Um miado baixinho vem da varanda. Será que alguém está precisando de ajuda?'),'<div class="story-clues">'+storyMeter(['bush','door','box'],'Pistas exploradas')+'<p>Explore a varanda; toque nos objetos que brilham discretamente.</p></div>',storyButton('Encontrar a gatinha','start-rescue','',!A.has(S,'box')));
-  return storyWrap('O miado na chuva','Capítulo 1 · Resgate','Uma noite que vai mudar tudo.',visual,side);
+ case 'search':{
+  const found=A.has(S,'box'),keys=['bush','door','box'];
+  const extra=found?stageTarget(tapStep('start-rescue','Caixa com a gatinha',[37,66,34,28]),'story-step'):hotspot('bush','Arbustos',15,52)+hotspot('door','Porta',76,40)+hotspot('box','Caixa',37,66);
+  return liveStory('O miado na chuva','Capítulo 1 · Resgate','rescue-rain.webp','Varanda durante a chuva. Procure uma gatinha escondida.',extra,found?'Encontramos uma gatinha! Toque na caixa para se aproximar.':message('Um miado na chuva… explore a varanda e procure de onde vem.'),keys.filter(k=>A.has(S,k)).length,3,{portrait:true,meter:'Pistas'});
+ }
  case 'prepare':{
+  room=0;
   const r=S.renovation[0],goal=F.nextUpgrade(S,0),pct=F.roomProgress(S,0),ready=A.ready(S);
-  visual='<div class="story-shelter">'+scene()+'</div>';
-  side=storyCard(ready?'Uma nova pista!':'Transforme o abrigo',message(ready?'O piso e as paredes estão recuperados. Suspiro encontrou pequenas pegadas perto do jardim!':'O kit de limpeza chegou como doação. Limpe a sala e conquiste moedas nos minijogos para recuperar piso e paredes.'),'<div class="story-reno"><div class="story-meter"><div><span>Reforma</span><b>'+pct+'%</b></div>'+progress(pct)+'</div><ul class="story-checklist"><li class="'+(F.cleaningDone(r)?'done':'')+'">'+(F.cleaningDone(r)?'✓':'○')+' Retirar sujeira e limpar manchas</li><li class="'+(r.floor?'done':'')+'">'+(r.floor?'✓':'○')+' Recuperar piso · '+F.upgradeCost('floor',0)+' moedas</li><li class="'+(r.restored?'done':'')+'">'+(r.restored?'✓':'○')+' Consertar paredes · '+F.upgradeCost('walls',0)+' moedas</li></ul>'+(goal&&!ready?'<div class="mission-call"><small>Próximo objetivo</small><b>'+goal.name+'</b>'+goalFunding(goal)+'</div>':'')+'</div>',(ready?storyButton('Explorar o jardim','open-map'):'')+btn(ready?'Personalizar sala':'Continuar reforma','edit',ready?'alt':'','data-tab="repair"')+(!ready?storyGo('Jogar e ganhar moedas','games','gold'):''));
-  return storyWrap('O nosso primeiro lar','Capítulo 2 · Reforma','As melhorias aparecem no cenário.',visual,side);
+  let prompt='',extra='';
+  if(ready){prompt='A casa está segura! Toque na janela para seguir as pegadas do jardim.';extra=stageTarget(tapStep('open-map','Janela para o jardim',[33,34,37,34]),'story-step')}
+  else if(goal?.stage==='clear')prompt='Toque nos objetos espalhados pelo chão para retirar a bagunça ('+r.cleaned.length+'/4).';
+  else if(goal?.stage==='scrub')prompt='Esfregue cada mancha com o dedo ou mouse até desaparecer.';
+  else if(goal&&['kit','floor','walls'].includes(goal.stage)){
+   const missing=Math.max(0,goal.cost-S.coins),at=goal.stage==='walls'?[59,31,64,34]:[51,77,70,26];
+   prompt=missing?'Faltam '+missing+' moedas para '+goal.name.toLowerCase()+'. Jogue para conquistar moedas.':goal.name+' · '+goal.cost+' moedas. Toque na '+(goal.stage==='walls'?'parede':'área do piso')+' para reformar.';
+   extra='<button class="scene-target tap-zone renovation-target" style="'+atStyle(at)+'" data-action="'+(missing?'games':'buy-upgrade')+'" data-stage="'+goal.stage+'" aria-label="'+(missing?'Jogar e ganhar moedas':goal.name)+'"><span class="scene-glimmer"></span><span class="reno-scene-label">'+(missing?'Jogar · + moedas':goal.name+' · '+money(goal.cost))+'</span></button>';
+  }
+  const overlays=liveHud('O nosso primeiro lar','Capítulo 2 · Reforma',pct,100,'Reforma')+extra+liveCaption(prompt);
+  return '<section class="live-story live-shelter"><div class="story-shelter">'+scene(false,overlays)+'</div><button class="live-chapters" data-action="go" data-page="chapters">▤ Capítulos da história</button></section>';
  }
  case 'map':
-  visual=worldMap(true);
-  side=storyCard('Uma nova pista',message('Suspiro ficou olhando para o jardim. Pequenas pegadas levam à estufa, onde uma visitante pode estar escondida.'),'<div class="map-legend"><span class="open-mark">✓ Abrigo seguro</span><span>◉ Jardim e estufa</span><span class="muted">Sótão · próxima aventura</span></div>',storyButton('Investigar a estufa','visit-garden'));
-  return storyWrap('Mapa de resgates','Capítulo 3 · Exploração','Siga as novas pegadas.',visual,side);
- case 'trace':
-  visual=storyFrame('garden.webp','Suspiro observa uma gatinha preta escondida perto de um vaso. Pegadas levam à estufa.',hotspot('gate','Portão',43,44)+hotspot('paw','Pegadas',48,70)+hotspot('blanket','Manta',83,71));
-  side=storyCard('A visitante da noite',message('A estufa está iluminada. Há uma manta, pegadas e um portão aberto. Explore os detalhes do cenário.'),storyMeter(['gate','paw','blanket'],'Pistas descobertas'),storyButton('Conhecer a visitante','meet-furia','',!A.all(S,['gate','paw','blanket'])));
-  return storyWrap('A visitante da noite','Capítulo 3 · Mistério','Quem está se escondendo na estufa?',visual,side);
+  return liveStory('Mapa de resgates','Capítulo 3 · Exploração','map.webp','Mapa ilustrado do abrigo, do jardim e da estufa.',stageTarget(tapStep('visit-garden','Estufa iluminada',[76,29,32,28]),'story-step'),'Siga as pegadas de Suspiro. Toque na estufa iluminada.',0,1,{portrait:true,meter:'Descoberta'});
+ case 'trace':{
+  const keys=['gate','paw','blanket'],found=keys.filter(k=>A.has(S,k)).length;
+  const extra=found===3?stageTarget(tapStep('meet-furia','Fúria atrás do vaso',[76,50,28,35]),'story-step'):hotspot('gate','Portão',43,43)+hotspot('paw','Pegadas',46,76)+hotspot('blanket','Manta',85,78);
+  return liveStory('A visitante da noite','Capítulo 3 · Mistério','wide-furia-0.webp','Suspiro observa uma gatinha preta escondida perto de um vaso.',extra,found===3?'Dois olhinhos dourados! Toque na gatinha atrás do vaso.':message('Explore o portão, as pegadas e a manta no jardim.'),found,3,{meter:'Pistas'});
+ }
  default:
-  visual=storyFrame('duo.webp','Suspiro e Fúria juntas, confortáveis no abrigo restaurado.');
-  side=storyCard('Duas amigas, um lar',message('Você resgatou Suspiro, recuperou o abrigo e acolheu Fúria. Agora elas podem brincar, descansar e descobrir novos momentos juntas.'),'<div class="completed-celebration"><span>♥</span><b>3 capítulos concluídos</b><p>Continue personalizando, jogando e descobrindo fotos para o diário.</p></div>',storyGo('Visitar as gatinhas','home')+storyGo('Abrir diário','album','alt')+storyGo('Ver mapa','map','alt small'));
-  return storyWrap('Duas amigas, um lar','História · Etapa concluída','A aventura continua no seu abrigo.',visual,side);
+  return liveStory('Duas amigas, um lar','História · 3 capítulos concluídos','duo.webp','Suspiro e Fúria juntas no abrigo restaurado.','<button class="scene-target tap-zone" data-action="go" data-page="home" aria-label="Visitar as gatinhas" style="left:50%;top:56%;width:76%;height:45%"><span class="scene-glimmer"></span></button>','Vocês construíram um lar! Toque nas duas para visitar o abrigo.',3,3,{portrait:true,meter:'Capítulos'});
  }
 }
 function worldMap(active=false){
  const pin=(name,x,y,attrs,cls='')=>'<button class="map-pin '+cls+'" style="left:'+x+'%;top:'+y+'%" '+attrs+'>'+name+'</button>';
  return storyFrame('map.webp','Mapa ilustrado do abrigo, jardim, sótão e estufa.',pin('Sótão',31,26,'disabled','locked-pin')+pin('Estufa',76,29,active?'data-action="story-step" data-key="visit-garden"':'data-action="go" data-page="story"','current-pin')+pin('Jardim',61,52,active?'data-action="story-step" data-key="visit-garden"':'data-action="go" data-page="story"')+pin('Abrigo',77,72,'data-action="go" data-page="home"','open-pin'),'map-frame')
 }
-function mapUI(){return '<section class="story-screen">'+storyStageHead('Mapa de resgates','Exploração','Conheça os lugares descobertos.')+'<div class="story-layout">'+worldMap(false)+storyCard('Nosso cantinho','O abrigo e a estufa fazem parte da primeira aventura. O sótão será aberto na próxima etapa da história.','<div class="map-legend"><span>✓ Abrigo</span><span>✓ Jardim</span><span>✓ Estufa</span><span class="muted">Sótão · em desenvolvimento</span></div>',storyGo('Voltar à aventura','story')+storyGo('Ir ao abrigo','home','alt'))+'</div></section>'}
+function mapUI(){return liveStory('Mapa de resgates','Exploração','map.webp','Mapa do abrigo, jardim e estufa.','<button class="scene-target tap-zone" data-action="go" data-page="home" aria-label="Visitar abrigo" style="left:77%;top:72%;width:32%;height:26%"><span class="scene-glimmer"></span></button><button class="scene-target tap-zone" data-action="go" data-page="story" aria-label="Continuar aventura na estufa" style="left:76%;top:29%;width:32%;height:25%"><span class="scene-glimmer"></span></button>','Toque no abrigo para visitar as gatinhas ou na estufa para continuar a história.',Math.min(3,A.chapter(S)),3,{portrait:true,meter:'Capítulos'})}
 function chaptersUI(){
  const stage=S.story.stage;
  return '<section class="screen story-list-screen"><div class="page-title"><button class="back" data-action="go" data-page="story" aria-label="Voltar">‹</button><h1>A Casa dos Recomeços</h1><span></span></div><div class="chapter-list">'+A.CHAPTERS.map((c,i)=>{const done=i<3&&stage>=c.end,current=i<3&&stage>=c.start&&stage<c.end,waiting=i>=3;return '<article class="chapter-entry '+(done?'complete':current?'current':'')+'"><div class="chapter-number">'+(done?'✓':i+1)+'</div><div><h2>'+c.name+'</h2><p>'+c.desc+'</p><small>'+(waiting?'Em desenvolvimento':done?'Concluído':current?'Em andamento':'Ainda não descoberto')+'</small></div>'+(current?storyGo('Continuar','story','small'):'')+'</article>'}).join('')+'</div></section>';
@@ -105,8 +123,12 @@ function catsUI(){
  return '<section class="screen"><div class="page-title"><h1>Nossas gatinhas</h1>'+storyGo('Diário','album','small alt')+'</div>'+['suspiro','furia'].map((c,i)=>{const available=A.available(S,c);return '<article class="story-card '+(available?'':'locked')+'">'+cat(i?2:0)+'<div><h2>'+catName(c)+'</h2><p>'+(available?(i?'Calma e companheira, adora observar tudo do alto.':'Curiosa, delicada e cheia de imaginação.'):(i?'Uma visitante misteriosa aguarda no jardim.':'Encontre Suspiro na primeira aventura.'))+'</p>'+(available?'<small>♡ Vínculo: '+S.story.bond[c]+'%</small>'+progress(S.story.bond[c])+btn('Interagir','visit-cat','small','data-cat="'+c+'"'):storyGo('Continuar história','story','small alt'))+'</div></article>'}).join('')+'<div class="actions">'+storyGo('Meu Diário de Patinhas','album','alt')+'</div>'+dailyCard()+'</section>'
 }
 function homeUI(){
- const r=S.renovation[room],goal=F.nextUpgrade(S,room),pct=F.roomProgress(S,room);
- return '<section class="home"><div class="home-info"><div><h2>'+(S.furia?'Um lar para as duas':'O cantinho da Suspiro')+'</h2><p>'+roomNames[room]+' · '+pct+'% restaurado</p></div>'+(S.story.stage>=5?storyGo('Mapa','map','small alt'):'')+'</div><div class="shelter-layout">'+scene()+'<aside class="shelter-side">'+storyQuestCard()+'<div class="reno-card"><h2>'+(goal?goal.name:'Deixe o lar do seu jeito')+'</h2><p>'+(goal?goal.desc:'Escolha cores e mova os móveis livremente.')+'</p>'+progress(pct)+(goal?goalFunding(goal):'')+'<div class="shelter-actions">'+btn(goal?'Continuar reforma':'Personalizar cores','edit','','data-tab="repair"')+btn('Decorar e mover móveis','edit','alt','data-tab="furniture"')+storyGo('Jogar e ganhar moedas','games','gold')+'</div></div>'+(r.restored?carePanel():'<div class="reno-card safe-note"><b>♡ Gatinhas em segurança</b><p>Enquanto você reforma, elas descansam em um espaço separado. Conclua o piso e as paredes para interagir aqui.</p></div>')+dailyCard()+'</aside></div></section>';
+ const r=S.renovation[room],pct=F.roomProgress(S,room),goal=F.nextUpgrade(S,room);
+ const activeCat=A.available(S,catFocus)?catFocus:'suspiro';
+ const instruction=r.restored?'Toque nas gatinhas para fazer carinho; toque nos móveis para interagir.':goal?.stage==='clear'?'Toque na bagunça para removê-la.':goal?.stage==='scrub'?'Esfregue as manchas do chão.':'Recupere este cômodo para acolher as gatinhas.';
+ const actions='<div class="home-scene-tools"><button data-action="room-prev" aria-label="Sala anterior" '+(room===0?'disabled':'')+'>‹</button><button data-action="room-next" aria-label="Próxima sala">＋</button><button data-action="edit" data-tab="repair" aria-label="Reforma e cores">✧ Reforma</button><button data-action="edit" data-tab="furniture" aria-label="Decorar e mover móveis">Decorar</button>'+(r.restored?'<button data-action="cat-photo" data-cat="'+activeCat+'" aria-label="Fotografar '+catName(activeCat)+'">▣ Foto</button>':'')+'</div>';
+ const overlays=liveHud(S.furia?'Um lar para as duas':'O cantinho da Suspiro',roomNames[room],pct,100,'Reforma')+actions+liveCaption(instruction);
+ return '<section class="live-story live-shelter home-live"><div class="story-shelter">'+scene(false,overlays)+'</div><div class="home-scene-links">'+storyGo('Continuar história','story','small')+storyGo('Diário e tarefas','album','small alt')+(S.story.stage>=5?storyGo('Mapa','map','small alt'):'')+'</div></section>';
 }
 function catPosition(c){
  const kind=S.story.behavior[c],get=id=>{const p=F.getPlacement(S,id);return p?.room===room?p:null};
