@@ -27,7 +27,7 @@ function go(to){
  resetMergeDrag();
  if(['home','edit','store'].includes(to)&&S.story.stage<4){notify('Primeiro vamos acolher a Suspiro na história.');to='story'}
  if(to==='map'&&S.story.stage<5){notify('O mapa será aberto após a reforma do primeiro abrigo.');to='story'}
- if(to==='story'&&S.story.stage===4)room=0;
+ if(to==='story'&&S.story.stage===4)room=0;if(to==='story'&&S.story.stage===12)room=1;
  if(to==='edit'&&editTab==='furniture'&&!S.renovation[room].restored){editTab='repair';notify('Recupere o cômodo antes de instalar a decoração.')}
  if(to!=='edit')paintPreview=null;matchEpoch++;matchBusy=false;matchDrag=null;page=to;selection=null;hintKey=null;searchZoom=1;render();window.scrollTo({top:0,behavior:'instant'})
 }
@@ -67,7 +67,7 @@ function cats(){return `<section class="screen"><div class="page-title"><h1 styl
 function games(){return `<section class="screen"><div class="page-title"><h1 style="text-align:left">Hora de brincar!</h1></div><div class="games-hero">${cat(1)}<div><h2>Escolha seu desafio</h2><p>Cada vitória conquista moedas para restaurar o abrigo e presentear as gatinhas.</p></div></div>${storyQuestCard()}${S.story.stage>=4?renovationGoal():''}<div class="game-list">${F.MODES.map(mode=>{const g=gameInfo[mode];return `<button class="game-card" data-action="start-game" data-mode="${mode}"><img class="game-icon" src="../meu-cantinho-felino-v2/assets/icon-${mode}.webp" alt="" draggable="false"><div><strong>${g.name}</strong><small>Fase ${S.levels[mode]}</small><small>${money(F.reward(mode,S.levels[mode]))}</small></div></button>`}).join('')}</div><p class="round-note">${Object.values(S.wins).reduce((a,b)=>a+b,0)} desafios concluídos · resultados salvos neste navegador.</p></section>`}
 function ensureRound(mode){let r=S.rounds[mode];if(!r){r=F.createRound(mode,S.levels[mode]);S.rounds[mode]=r;save()}return r}
 function startGame(mode){if(!F.MODES.includes(mode))return;activeMode=mode;ensureRound(mode);go('game')}
-function finishIf(r){if(F.isComplete(activeMode,r)){const a=F.win(S,activeMode,r);if(a){A.markWin(S);notify('+'+a+' moedas!')}}save();render()}
+function finishIf(r){if(F.isComplete(activeMode,r)){const a=F.win(S,activeMode,r);if(a){A.markWin(S,activeMode);notify('+'+a+' moedas!')}}save();render()}
 function game(){const r=ensureRound(activeMode),g=gameInfo[activeMode];return `<section class="screen game ${activeMode==='merge'?'merge-screen':''}"><div class="game-head"><button class="back" data-action="games" aria-label="Voltar aos desafios">‹</button><h1>${g.name}</h1><div class="reward-pill">${money(F.reward(activeMode,r.level))}</div></div>${r.done?winner(r):`<p class="sub center">${g.desc}</p>${({merge:mergeGame,encaixe:fitGame,busca:searchGame,trinca:matchGame,caminho:pathGame})[activeMode](r)}`}</section>`}
 function winner(r){return `<div class="win-panel">${activeMode==='encaixe'?poseImg(6,'win-pose'):cat(1)}<h2>Patinhas felizes!</h2><p>Você concluiu a fase ${r.level} de ${gameInfo[activeMode].name}.</p><div class="amount">${coin()} +${r.earned}</div><p>As moedas já estão na sua carteira.</p>${storyQuestCard()}${S.story.stage>=4?renovationGoal():''}${btn('Próxima fase','next-level')}${storyGo('Voltar à história','story','alt')}${S.story.stage>=4?btn('Voltar para reformar','edit','alt small','data-tab="repair"'):''}${btn('Voltar aos jogos','games','alt small')}</div>`}
 function mergePicture(item){
@@ -151,7 +151,7 @@ function paintMatchFrame(board,frame,r){
 async function animateMatch(a,b,r){
  const board=$('.match-board');if(!board||matchBusy)return;
  const ticket=++matchEpoch,frames=[],valid=F.matchMove(r,a,b,Math.random,frames);
- const reward=valid&&F.matchComplete(r)?F.win(S,'trinca',r):0;if(reward)A.markWin(S);if(valid)save();
+ const reward=valid&&F.matchComplete(r)?F.win(S,'trinca',r):0;if(reward)A.markWin(S,'trinca');if(valid)save();
  matchBusy=true;selection=null;hintKey=null;board.classList.add('is-animating');board.setAttribute('aria-busy','true');
  const note=$('#match-note'),tiles=[...board.querySelectorAll('.match-tile')],active=()=>ticket===matchEpoch&&board.isConnected;
  const point=i=>tiles[i].getBoundingClientRect(),piece=i=>tiles[i]?.querySelector('.match-piece');
@@ -208,10 +208,12 @@ function scrubAt(i,passes){if(F.scrubArea(S,room,i,passes)){save();render();cons
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil)return;const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,d=el.dataset;if(matchBusy&&['match-tile','match-hint','reset-game','confirm-reset','next-level'].includes(a))return;let r;const n=key=>Number(d[key]);switch(a){
 case'go':go(d.page);break;case'home':case'games':case'store':go(a);break;case'close-modal':closeModal();break;
 case'story-step':runStoryAction(d.key);break;
+case'story-decorate':room=S.unlocked>=2?1:0;editTab='furniture';editItem=null;go('edit');break;
 case'scene-hint':showSceneHint();break;case'care-tool':careSelect(d.key);break;case'care-target':careTarget(d.key);break;case'care-wait':startCareWait(d.key);break;
 case'focus-cat':if(A.available(S,d.cat)){catFocus=d.cat;render()}break;
 case'visit-cat':catFocus=d.cat;go('home');break;
 case'cat-act':performCat(d.cat,d.kind);break;
+case'story-daily-cat':if(A.stage(S)==='ongoing'&&A.interact(S,d.cat,d.kind).ok){save();render();notify(catName(d.cat)+' adorou esse momento!')}break;
 case'cat-photo':takeCatPhoto(d.cat);break;
 case'claim-daily':if(A.claim(S)){save();render();notify('+40 moedas! Presente de hoje recebido.')}break;
 case'pet':performCat(d.cat||catFocus,'pet');break;

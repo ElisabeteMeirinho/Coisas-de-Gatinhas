@@ -266,3 +266,10 @@ body{background:radial-gradient(ellipse at 45% 5%,#f6e2c8,#dbb68f 78%);color:var
 .merge-screen .merge-note{margin:7px auto 0;font-size:12px;max-width:540px}
 @media(max-width:600px){.merge-screen{padding-inline:9px}.merge-board{max-width:min(100%,440px)}.merge-screen .merge-target{min-height:55px}.merge-screen .game-head h1{font-size:25px}}
 @media(prefers-reduced-motion:reduce){.merge-board .tile.merge-pop .merge-picture{animation:none}}
+
+/* The adventure continues: contextual choices remain on the scene. */
+.story-goal-zone .reno-scene-label{top:58%;font-size:clamp(11px,1.3vw,15px);max-width:98%;white-space:normal;min-width:max-content;box-shadow:0 2px 8px #3c231d60}
+.story-daily-tools{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);z-index:7;display:flex;gap:6px;align-items:center;justify-content:center;width:max-content;max-width:94%;padding:5px;border-radius:14px;background:#39271dba}
+.story-daily-tools span{font-size:clamp(11px,1.1vw,14px);font-weight:700;color:#fff0d8;padding:6px}
+.scene-letter{position:absolute;pointer-events:none;left:50%;top:36%;width:min(73%,400px);transform:translate(-50%,-50%);background:#f8e5bded;color:#63462e;border:1px solid #a57d4e;padding:14px 20px;border-radius:10px;font-family:Georgia,serif;font-style:italic;font-weight:700;text-align:center;z-index:7;box-shadow:0 4px 18px #2919107a;font-size:clamp(12px,1.6vw,19px)}
+@media(max-width:600px){.story-daily-tools{bottom:1%;padding:4px;gap:4px}.story-daily-tools .btn{font-size:11px;min-height:32px;padding:5px 9px}.story-goal-zone .reno-scene-label{font-size:11px;padding:5px 7px;min-width:0;max-width:35vw}.scene-letter{padding:8px 10px}}

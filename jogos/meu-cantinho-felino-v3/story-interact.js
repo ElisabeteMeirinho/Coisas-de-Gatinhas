@@ -33,7 +33,32 @@ const CARE_SCENES={
  waitStep('furia-check','Veterinária',[80,25,25,42],'Toque na veterinária para acompanhar a avaliação da Fúria.','A profissional está avaliando a Fúria…'),
  dragStep('furia-bed','pillow','Almofada macia',[20,39,20],'Caminha separada',[22,70,37,27],'Prepare a caminha separada com uma almofada.'),
  waitStep('furia-intro','Espaço entre as caminhas',[44,68,18,30],'Toque no espaço entre as caminhas. Deixe as duas se conhecerem aos poucos.','Um encontro tranquilo…',2000)],
- finish:tapStep('finish-story','Suspiro e Fúria',[51,58,70,44],'As duas estão em segurança. Toque nas gatinhas para celebrar!')}
+ finish:tapStep('finish-story','Suspiro e Fúria',[51,58,70,44],'As duas estão em segurança. Toque nas gatinhas para celebrar!')},
+ friendship:{title:'Aprendendo a confiar',kicker:'Capítulo 4 · Um dia de brincadeiras',meter:'Amizade',frames:Array(4).fill('chapter-friendship'),alt:'Suspiro e Fúria brincam em uma sala ensolarada.',
+ steps:[
+ tapStep('friend-suspiro','Brinquedo da Suspiro',[19,83,29,20],'Suspiro está curiosa! Toque no brinquedo perto dela.'),
+ tapStep('friend-furia','Fúria curiosa',[75,60,25,34],'Agora toque na Fúria para convidá-la a brincar.'),
+ waitStep('friend-together','Novelo entre as gatinhas',[56,79,23,23],'Toque no novelo e espere as duas se aproximarem.','Elas brincam juntas…',1800)],
+ finish:tapStep('friend-challenge','Brinquedos das gatinhas',[55,80,50,26],'Elas adoraram! Toque nos brinquedos para começar os desafios.')},
+ attic:{title:'O segredo do sótão',kicker:'Capítulo 5 · Uma descoberta',meter:'Pistas',frames:Array(4).fill('chapter-attic'),alt:'Um antigo baú, uma chave e uma carta no sótão, com Fúria e Suspiro.',
+ steps:[
+ tapStep('attic-key','Chave antiga',[89,63,21,23],'Suspiro farejou uma chave antiga. Toque na chave perto da caixa.'),
+ tapStep('attic-chest','Baú antigo',[50,61,35,45],'Use a chave no baú antigo. Toque no baú.'),
+ tapStep('attic-letter','Carta escondida',[51,56,30,18],'Há uma carta esquecida! Toque nela para descobrir a história.')],
+ finish:tapStep('restore-attic','Cômodo descoberto',[50,61,51,45],'A carta pede um lar para as patinhas que precisam. Toque no baú para recuperar este espaço.')},
+ garden:{title:'O jardim esquecido',kicker:'Capítulo 6 · Explorar com segurança',meter:'Jardim',frames:Array(4).fill('chapter-garden'),alt:'Jardim protegido com tela, plantas, água e brinquedos, com as duas gatas.',
+ steps:[
+ tapStep('garden-gate','Portão protegido',[57,37,23,33],'Confira o portão e as telas antes de deixar as gatinhas explorar.'),
+ dragStep('garden-water','water','Tigela de água',[14,60,16],'Cantinho de água',[10,82,22,20],'Leve a água para o cantinho do jardim.'),
+ tapStep('garden-tunnel','Túnel de brincadeiras',[88,65,24,30],'Toque no túnel para convidar as duas a explorar.')],
+ finish:tapStep('hear-guest','Entrada do jardim',[57,37,27,36],'Suspiro ouviu um miado! Toque no portão para investigar.')},
+ guest:{title:'Novas patinhas',kicker:'Capítulo 7 · Uma vida que recomeça',meter:'Acolhimento',frames:Array(4).fill('chapter-guest'),alt:'Um filhote laranja à distância segura de Suspiro e Fúria.',
+ steps:[
+ waitStep('guest-space','Espaço tranquilo para o filhote',[50,71,20,25],'Um pequeno visitante. Toque no chão perto dele e respeite seu espaço.','O pequeno está se acalmando…',1800),
+ dragStep('guest-water','water','Tigela de água',[65,79,17],'Água perto do filhote',[51,76,17,20],'Deixe a água perto da caixa, sem forçar aproximação.'),
+ dragStep('guest-blanket','blanket','Manta macia',[26,81,25],'Caixa de acolhimento',[54,56,27,33],'Prepare a caixa com uma manta; o filhote será avaliado pela veterinária.')],
+ finish:tapStep('guest-safe','Caixa do filhote',[51,55,36,43],'O pequeno será acolhido por uma equipe parceira. Toque na caixa para se despedir.')}
+
 };
 let careSelection=null,careDrag=null,carePending=null,lastCareReaction=null,strokeDrag=null;
 function careCurrent(){
@@ -50,9 +75,13 @@ function careSceneUI(stage){
  let props='',extra=stageTarget(step,next?'care-target':'story-step',careSelection===step.key);
  if(stage==='recover'&&done>=2)props+=settledItem('food',[34,77,16]);
  if(stage==='welcome'&&done>=2&&done<3)props+=settledItem('pillow',[22,70,20]);
+ if(stage==='garden'&&done>=2)props+=settledItem('water',[10,82,16]);
+ if(stage==='guest'&&done>=2)props+=settledItem('water',[51,76,14]);
+ if(stage==='guest'&&done>=3)props+=settledItem('blanket',[51,64,18]);
+ if(stage==='attic'&&done===3)extra+='<div class="scene-letter">“Que esta casa seja sempre um porto seguro para pequenas patinhas.”</div>';
  if(next?.type==='drag')props+='<button class="scene-tool care-tool '+(careSelection===step.key?'selected':'')+'" type="button" data-action="care-tool" data-key="'+step.key+'" aria-label="'+step.tool+'" title="'+step.tool+'" aria-pressed="'+(careSelection===step.key)+'" style="'+atStyle(step.src)+'">'+careItem(step.icon)+'</button>';
  if(lastCareReaction?.stage===stage){if(lastCareReaction.key==='bandage')extra+='<img class="care-bridge-frame" src="'+storyAssets+'wide-clinic-2.webp" alt="A veterinária cuida da patinha de Suspiro." draggable="false">';extra+='<span class="care-reaction" aria-hidden="true" style="left:'+lastCareReaction.at[0]+'%;top:'+lastCareReaction.at[1]+'%">♡</span>';lastCareReaction=null}
- return liveStory(cfg.title,cfg.kicker,file,cfg.alt,props+extra,step.prompt,done,cfg.steps.length,{meter:cfg.meter,portrait:file==='duo.webp'});
+ return liveStory(cfg.title,cfg.kicker,file,cfg.alt,props+extra,step.prompt,done,cfg.steps.length,{meter:cfg.meter,portrait:file==='duo.webp',ratio:file.startsWith('chapter-')?1.5:undefined});
 }
 function currentCare(key,type){const current=careCurrent();return page==='story'&&current?.next?.key===key&&(!type||current.next.type===type)?current.next:null}
 function setCarePrompt(text){const p=document.querySelector('.live-instruction');if(p)p.textContent=text}
@@ -110,4 +139,4 @@ document.addEventListener('pointerup',e=>{
  if(hit)completeCare(d.key);else{careSelect(d.key);setCarePrompt('Quase! Leve o objeto até a área iluminada, ou toque nela.')}
 });
 document.addEventListener('pointercancel',()=>{if(careDrag){careDrag.ghost?.remove();careDrag.el.classList.remove('dragging');careDrag=null;document.querySelector('.scene-target')?.classList.remove('drop-ready')}strokeDrag=null});
-function preloadRescueArt(){if(typeof Image==='undefined')return;for(const cfg of Object.values(CARE_SCENES)){for(const f of cfg.frames){const img=new Image();img.src=storyAssets+f+'.webp'}}for(const f of ['water','blanket','stethoscope','bandage','pillow','food']){const img=new Image();img.src=storyAssets+'item-'+f+'.webp'}}
+function preloadRescueArt(){if(typeof Image==='undefined')return;for(const f of new Set(Object.values(CARE_SCENES).flatMap(cfg=>cfg.frames))){const img=new Image();img.src=storyAssets+f+'.webp'}for(const f of ['water','blanket','stethoscope','bandage','pillow','food']){const img=new Image();img.src=storyAssets+'item-'+f+'.webp'}}
