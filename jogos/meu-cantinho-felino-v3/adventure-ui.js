@@ -137,12 +137,23 @@ function homeUI(){
 function catPosition(c){
  const kind=S.story.behavior[c],get=id=>{const p=F.getPlacement(S,id);return p?.room===room?p:null};
  let x=c==='furia'?75:35,y=c==='furia'?67:73,pose=c==='furia'?2:0,sprite=null;
- const bed=get(c==='suspiro'?'bed':'basket')||get('bed'),tower=get('tower')||get('bridge'),toy=get('yarn')||get('mouse')||get('wand'),bowls=get('bowls');
- if(kind==='rest'){if(bed){x=bed.x+(c==='furia'&&get('bed')&&!get('basket')?13:0);y=bed.y-8*bed.scale}if(c==='furia')pose=3;else sprite='suspiro-rest'}
+ const bed=get(c==='suspiro'?'bed':'basket')||(c==='suspiro'?get('basket'):null),tower=get('tower')||get('bridge'),toy=get('yarn')||get('mouse')||get('wand'),bowls=get('bowls');
+ if(kind==='rest'){if(bed){x=bed.x;y=bed.y-8*bed.scale}if(c==='furia')pose=3;else sprite='suspiro-rest'}
  if(kind==='play'){if(toy){x=toy.x+(c==='furia'?10:-10);y=toy.y-7}else{x=c==='furia'?70:30;y=82}if(c==='furia')sprite='furia-play';else pose=1}
  if(kind==='food'){if(bowls){x=bowls.x+(c==='furia'?12:-12);y=bowls.y-11}else{y=83}sprite=c+'-food'}
  if(kind==='climb'&&tower){x=tower.x;y=tower.y-(get('tower')?18:0)*tower.scale;pose=c==='furia'?2:0}
- return {x:Math.max(15,Math.min(85,x)),y:Math.max(26,Math.min(87,y)),pose,sprite};
+ x=Math.max(15,Math.min(85,x));y=Math.max(26,Math.min(87,y));
+ // Keep both characters visible: when they approach the same object, the second
+ // takes a neighbouring spot rather than covering the first.
+ if(c==='furia'&&A.available(S,'suspiro')){
+  const first=catPosition('suspiro');
+  if(Math.abs(x-first.x)<33&&Math.abs(y-first.y)<17){
+   const candidates=[first.x-34,first.x+34].filter(v=>v>=15&&v<=85);
+   if(candidates.length)x=candidates.reduce((a,b)=>Math.abs(a-x)<Math.abs(b-x)?a:b);
+   else y=first.y>64?first.y-19:first.y+19;
+  }
+ }
+ return {x,y,pose,sprite};
 }
 function sceneCatsV3(){
  if(!S.renovation[room].restored)return '';

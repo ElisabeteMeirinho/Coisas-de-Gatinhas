@@ -74,3 +74,11 @@ body{background:radial-gradient(ellipse at 45% 5%,#f6e2c8,#dbb68f 78%);color:var
 .rain-scene:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;background:repeating-linear-gradient(103deg,transparent 0 15px,#d0ecff22 16px,transparent 17px 34px);background-size:100% 180%;animation:falling-rain 2.8s linear infinite;opacity:.65;mask-image:linear-gradient(#000,transparent 85%)}
 @keyframes falling-rain{from{background-position:0 -50px}to{background-position:0 95px}}
 @media(prefers-reduced-motion:reduce){.rain-scene:after{animation:none}}
+
+/* Leave the environment free of bounding boxes, with a gentle placement light. */
+.scene.placing:before{border:0!important;border-radius:0;background:radial-gradient(ellipse at center,#ffeda22e,transparent 72%)}
+.scene.furniture-edit .prop-selected{z-index:2}
+#app{overflow:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.dock{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(1120px,100%);z-index:20}
+.home .shelter-layout .scene-shell{margin:0 auto}
+@media(min-width:820px){.story-layout .story-frame{max-width:min(510px,max(340px,calc((100dvh - 242px)*.75)))}}
