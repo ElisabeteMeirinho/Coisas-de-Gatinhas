@@ -23,6 +23,7 @@ function notify(msg){const el=$('#toast');el.textContent=msg;el.classList.add('s
 function modal(title,body,actions){$('#modal').innerHTML=`<div class="panel" role="dialog" aria-modal="true" aria-label="${title}"><h2>${title}</h2><p>${body}</p><div class="actions">${actions}${btn('Fechar','close-modal','alt')}</div></div>`;$('#modal').hidden=false}
 function closeModal(){$('#modal').hidden=true}
 function go(to){
+ cancelCareInteraction();
  if(['home','edit','store'].includes(to)&&S.story.stage<4){notify('Primeiro vamos acolher a Suspiro na história.');to='story'}
  if(to==='map'&&S.story.stage<5){notify('O mapa será aberto após a reforma do primeiro abrigo.');to='story'}
  if(to==='story'&&S.story.stage===4)room=0;
@@ -188,6 +189,7 @@ function scrubAt(i,passes){if(F.scrubArea(S,room,i,passes)){save();render();cons
 document.addEventListener('click',e=>{if(Date.now()<suppressClickUntil)return;const el=e.target.closest('[data-action]');if(!el||el.disabled)return;const a=el.dataset.action,d=el.dataset;if(matchBusy&&['match-tile','match-hint','reset-game','confirm-reset','next-level'].includes(a))return;let r;const n=key=>Number(d[key]);switch(a){
 case'go':go(d.page);break;case'home':case'games':case'store':go(a);break;case'close-modal':closeModal();break;
 case'story-step':runStoryAction(d.key);break;
+case'care-tool':careSelect(d.key);break;case'care-target':careTarget(d.key);break;case'care-wait':startCareWait(d.key);break;
 case'focus-cat':if(A.available(S,d.cat)){catFocus=d.cat;render()}break;
 case'visit-cat':catFocus=d.cat;go('home');break;
 case'cat-act':performCat(d.cat,d.kind);break;
@@ -286,4 +288,4 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('pointercancel',()=>{if(cleanDrag){cleanDrag=null;render()}if(propDrag){propDrag=null;render()}fitDrag?.ghost?.remove();fitDrag=null;pathDrag=null;matchDrag=null});
 window.addEventListener('pagehide',save);
-render();
+preloadRescueArt();render();

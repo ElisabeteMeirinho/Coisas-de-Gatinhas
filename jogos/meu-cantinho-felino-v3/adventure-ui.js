@@ -15,15 +15,8 @@ function storyFrame(file,alt,extra='',cls=''){
 }
 function hotspot(key,label,x,y){
  const found=A.has(S,key);
- return '<button class="story-hotspot '+(found?'found':'')+'" data-action="story-step" data-key="'+key+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+label+(found?' (investigado)':'')+'" '+(found?'disabled':'')+'><span class="glass" aria-hidden="true"></span><small>'+label+'</small></button>';
-}
-function careHotspot(key,label,x,y,prereq=[]){
- const done=A.has(S,key),locked=!done&&!A.all(S,prereq);
- return '<button class="story-hotspot care-pin '+(done?'found':'')+'" data-action="story-step" data-key="'+key+'" style="left:'+x+'%;top:'+y+'%" aria-label="'+label+(done?' (concluído)':'')+'" '+(done||locked?'disabled':'')+'><span aria-hidden="true">'+(done?'✓':locked?'·':'♡')+'</span><small>'+label+'</small></button>';
-}
-function storyTask(label,key,idx,desc,prereq=[]){
- const done=A.has(S,key),locked=!done&&!A.all(S,prereq);
- return '<button class="story-task '+(done?'done':'')+'" data-action="story-step" data-key="'+key+'" '+(done||locked?'disabled':'')+'>'+pict(idx)+'<span><b>'+label+'</b><small>'+desc+'</small></span><span class="task-check">'+(done?'✓':locked?'·':'›')+'</span></button>';
+ if(found)return '';
+ return '<button class="story-discovery" data-action="story-step" data-key="'+key+'" style="--tx:'+x+'%;--ty:'+y+'%" aria-label="Investigar '+label+'"><span aria-hidden="true"></span><small>'+label+'</small></button>';
 }
 function storyMeter(keys,label='Progresso'){
  const n=keys.filter(k=>A.has(S,k)).length;
@@ -39,23 +32,12 @@ function storyWrap(title,kicker,description,visual,side){
 function message(fallback){return lastStoryText||fallback}
 function storyUI(){
  const stage=A.stage(S),ch=A.chapter(S);let visual,side;
+ if(CARE_SCENES[stage])return careSceneUI(stage);
  switch(stage){
  case 'search':
   visual=storyFrame('rescue-rain.webp','Varanda de uma casa antiga em uma noite chuvosa. Uma caixa de papelão esconde uma gatinha.',hotspot('bush','Arbustos',15,52)+hotspot('door','Porta',76,40)+hotspot('box','Caixa',37,66), 'rain-scene');
-  side=storyCard('De onde veio o miado?',message('A chuva não para. Um miado baixinho vem da varanda. Será que alguém está precisando de ajuda?'),'<div class="story-clues">'+storyMeter(['bush','door','box'],'Pistas exploradas')+'<p>Toque nos lugares destacados para investigar.</p></div>',storyButton('Encontrar a gatinha','start-rescue','',!A.has(S,'box')));
+  side=storyCard('De onde veio o miado?',message('A chuva não para. Um miado baixinho vem da varanda. Será que alguém está precisando de ajuda?'),'<div class="story-clues">'+storyMeter(['bush','door','box'],'Pistas exploradas')+'<p>Explore a varanda; toque nos objetos que brilham discretamente.</p></div>',storyButton('Encontrar a gatinha','start-rescue','',!A.has(S,'box')));
   return storyWrap('O miado na chuva','Capítulo 1 · Resgate','Uma noite que vai mudar tudo.',visual,side);
- case 'rescue':
-  visual=storyFrame('rescue-close.webp','Suspiro na varanda, com a caixa de transporte aberta e água próxima.', careHotspot('space','Dar espaço',31,49)+careHotspot('water','Água',66,67,['space'])+careHotspot('carrier','Caixa',84,40,['space','water'])+'<div class="story-effect">'+(A.has(S,'carrier')?'✧ Em segurança':A.has(S,'water')?'♡ Ela se aproximou':'')+'</div>');
-  side=storyCard('Vamos ajudar a Suspiro',message('Ela está assustada, com a patinha machucada. Não vamos forçar nada. Vamos ganhar a confiança dela e buscar ajuda profissional.'),storyMeter(['space','water','carrier'],'Confiança')+storyTask('Dar espaço','space','♡','Respeite o ritmo dela.')+storyTask('Oferecer água','water',4,'Deixe a água por perto.',['space'])+storyTask('Preparar a caixa','carrier',6,'Um transporte seguro com manta.',['space','water']),storyButton('Levar à veterinária','transport','',!A.all(S,['space','water','carrier'])));
-  return storyWrap('Uma pequena vida','Capítulo 1 · Resgate','Suspiro precisa da sua ajuda.',visual,side);
- case 'clinic':
-  visual=storyFrame('clinic.webp','Veterinária cuidando da Suspiro, com curativo limpo na patinha.',careHotspot('check','Avaliação',47,25)+careHotspot('bandage','Curativo',67,63,['check'])+careHotspot('rest','Repouso',25,72,['check','bandage'])+'<div class="story-effect">'+(A.has(S,'bandage')?'♡ Patinha cuidada':'')+'</div>');
-  side=storyCard('Primeira consulta',message('A veterinária vai cuidar da Suspiro. Acompanhe a avaliação, o curativo e o plano de repouso.'),storyMeter(['check','bandage','rest'],'Acompanhamento')+storyTask('Acompanhar avaliação','check','✚','A veterinária examina Suspiro.')+storyTask('Acompanhar curativo','bandage','♡','Cuidado feito pela profissional.',['check'])+storyTask('Organizar o repouso','rest',0,'Prepare um local tranquilo.',['check','bandage']),storyButton('Levar ao espaço seguro','return','',!A.all(S,['check','bandage','rest'])));
-  return storyWrap('Um lugar seguro','Capítulo 2 · Recuperação','Cuidado profissional e muito carinho.',visual,side);
- case 'recover':
-  visual=storyFrame('recovery.webp','Suspiro descansando em uma caminha rosa, com manta, água e alimento.', careHotspot('bed','Caminha',74,70)+careHotspot('food','Água e comida',26,79)+careHotspot('love','Carinho',42,42)+'<div class="story-effect">'+(A.has(S,'love')?'♡ Ronronando':'' )+'</div>');
-  side=storyCard('Recuperação da Suspiro',message('Ela já está mais tranquila. Enquanto se recupera em um cantinho temporário, vamos preparar o novo lar.'),storyMeter(['bed','food','love'],'Cuidados de hoje')+storyTask('Preparar a caminha','bed',0,'Um descanso aconchegante.')+storyTask('Disponibilizar água e comida','food',4,'Cuidados essenciais.')+storyTask('Oferecer carinho','love','♡','Se ela quiser interagir.'),storyButton('Preparar o abrigo','prepare-home','',!A.all(S,['bed','food','love'])));
-  return storyWrap('Os primeiros ronronados','Capítulo 2 · Recuperação','A Suspiro está em segurança.',visual,side);
  case 'prepare':{
   const r=S.renovation[0],goal=F.nextUpgrade(S,0),pct=F.roomProgress(S,0),ready=A.ready(S);
   visual='<div class="story-shelter">'+scene()+'</div>';
@@ -68,16 +50,8 @@ function storyUI(){
   return storyWrap('Mapa de resgates','Capítulo 3 · Exploração','Siga as novas pegadas.',visual,side);
  case 'trace':
   visual=storyFrame('garden.webp','Suspiro observa uma gatinha preta escondida perto de um vaso. Pegadas levam à estufa.',hotspot('gate','Portão',43,44)+hotspot('paw','Pegadas',48,70)+hotspot('blanket','Manta',83,71));
-  side=storyCard('A visitante da noite',message('A estufa está iluminada. Há uma manta, pegadas e um portão aberto. Investigue o cenário.'),storyMeter(['gate','paw','blanket'],'Pistas descobertas'),storyButton('Conhecer a visitante','meet-furia','',!A.all(S,['gate','paw','blanket'])));
+  side=storyCard('A visitante da noite',message('A estufa está iluminada. Há uma manta, pegadas e um portão aberto. Explore os detalhes do cenário.'),storyMeter(['gate','paw','blanket'],'Pistas descobertas'),storyButton('Conhecer a visitante','meet-furia','',!A.all(S,['gate','paw','blanket'])));
   return storyWrap('A visitante da noite','Capítulo 3 · Mistério','Quem está se escondendo na estufa?',visual,side);
- case 'befriend':
-  visual=storyFrame('garden.webp','Fúria observa Suspiro de trás de um vaso.', '<div class="story-effect">'+(A.has(S,'furia-carrier')?'♡ Fúria está segura':A.has(S,'furia-wait')?'♡ Ela se aproximou':'')+'</div>','furia-close');
-  side=storyCard('É a Fúria!',message('Fúria é curiosa, mas precisa de tempo. Suspiro observa de longe enquanto você prepara um lugar seguro.'),storyMeter(['furia-space','furia-wait','furia-carrier'],'Confiança')+storyTask('Respeitar o espaço','furia-space','♡','Deixe que ela observe.')+storyTask('Aguardar com calma','furia-wait',7,'Fúria se aproxima quando está pronta.',['furia-space'])+storyTask('Preparar transporte','furia-carrier',6,'Deixe a caixa acolhedora.',['furia-space','furia-wait']),storyButton('Acolher Fúria','bring-furia','',!A.all(S,['furia-space','furia-wait','furia-carrier'])));
-  return storyWrap('Dois olhinhos dourados','Capítulo 3 · Resgate','Uma nova chance para Fúria.',visual,side);
- case 'welcome':
-  visual=storyFrame('furia-safe.webp','Fúria acolhida em um cantinho seguro.', careHotspot('furia-check','Avaliação',82,24)+careHotspot('furia-bed','Cantinho',66,67)+careHotspot('furia-intro','Apresentação',29,55,['furia-check','furia-bed'])+'<div class="story-effect">'+(A.has(S,'furia-intro')?'♡ Uma nova amizade':'')+'</div>');
-  side=storyCard('Bem-vinda, Fúria',message('A nova amiga chegou! Acompanhe a avaliação, prepare o espaço e permita que as duas se conheçam com calma.'),storyMeter(['furia-check','furia-bed','furia-intro'],'Acolhimento')+storyTask('Acompanhar avaliação','furia-check','✚','Profissional avalia Fúria.')+storyTask('Preparar espaço tranquilo','furia-bed',6,'Cada gatinha tem seu cantinho.')+storyTask('Apresentar as duas','furia-intro','♡','Um encontro gradual.',['furia-check','furia-bed']),storyButton('Celebrar o recomeço','finish-story','',!A.all(S,['furia-check','furia-bed','furia-intro'])));
-  return storyWrap('Bem-vinda ao lar','Capítulo 3 · Acolhimento','O abrigo cresceu em carinho.',visual,side);
  default:
   visual=storyFrame('duo.webp','Suspiro e Fúria juntas, confortáveis no abrigo restaurado.');
   side=storyCard('Duas amigas, um lar',message('Você resgatou Suspiro, recuperou o abrigo e acolheu Fúria. Agora elas podem brincar, descansar e descobrir novos momentos juntas.'),'<div class="completed-celebration"><span>♥</span><b>3 capítulos concluídos</b><p>Continue personalizando, jogando e descobrindo fotos para o diário.</p></div>',storyGo('Visitar as gatinhas','home')+storyGo('Abrir diário','album','alt')+storyGo('Ver mapa','map','alt small'));
@@ -96,7 +70,7 @@ function chaptersUI(){
 function runStoryAction(key){
  const old=S.story.stage,res=A.act(S,key);if(!res.ok){notify(res.text);return}
  lastStoryText=res.text;
- if(S.story.stage!==old){lastStoryText='';if(S.story.stage===4)room=0;save();render();window.scrollTo({top:0,behavior:'instant'});notify(res.text)}else{save();render();notify(res.text)}
+ if(S.story.stage!==old){lastStoryText='';if(S.story.stage===4)room=0;save();render();window.scrollTo({top:0,behavior:'instant'});notify(res.text)}else{save();render();if(!CARE_SCENES[A.stage(S)])notify(res.text)}
 }
 function storyQuestCard(){
  const stage=A.stage(S);
