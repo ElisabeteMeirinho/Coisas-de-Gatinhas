@@ -237,3 +237,7 @@ body{background:radial-gradient(ellipse at 45% 5%,#f6e2c8,#dbb68f 78%);color:var
 .home-live .live-caption{top:13%;bottom:auto}
 .home-scene-links{display:flex;justify-content:center;gap:7px;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.care-bridge-frame{display:none}}
+/* Keep positioned objects under the pointer while pressing. The generic
+   button translateY rule otherwise makes these targets jump on mousedown. */
+.scene .debris:active:not(:disabled),.scene .stain:active:not(:disabled){transform:translate(-50%,-50%)}
+.show-hint .debris.ready,.show-hint .stain.ready{filter:drop-shadow(0 0 7px #fff0b3) drop-shadow(0 0 3px #fff0b3)}

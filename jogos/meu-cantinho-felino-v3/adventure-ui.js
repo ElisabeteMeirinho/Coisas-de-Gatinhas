@@ -32,7 +32,7 @@ function storyWrap(title,kicker,description,visual,side){
 function message(fallback){return lastStoryText||fallback}
 /* Single interactive canvas; captions and progress are part of the scene. */
 function liveHud(title,kicker,done,total,meter='Progresso'){
- return '<div class="live-hud"><div><small>'+kicker+'</small><h1>'+title+'</h1></div><div class="live-status"><span>'+meter+' '+done+'/'+total+'</span>'+progress(total?100*done/total:100)+'</div></div>';
+ return '<div class="live-hud"><div><small>'+kicker+'</small><h1>'+title+'</h1></div><div class="live-status"><span>'+meter+' '+(total===100?done+'%':done+'/'+total)+'</span>'+progress(total?100*done/total:100)+'</div></div>';
 }
 function liveCaption(prompt){
  return '<div class="live-caption"><span class="live-instruction" role="status" aria-live="polite">'+prompt+'</span><button class="live-help" data-action="scene-hint" aria-label="Mostrar dica" title="Mostrar dica">?</button></div>';
