@@ -4,9 +4,9 @@ const preloadCache=new Set();function preloadRoomArt(){if(typeof Image==='undefi
 let S;
 try{S=A.init(F.normalise(JSON.parse(localStorage.getItem(KEY))))}catch{S=A.init(F.newState())}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{notify('Não foi possível salvar neste navegador.')}};
-let page='story',room=0,storeItem='bed',editItem=null,activeMode='merge',selection=null,hintKey=null,catPose=0,toastTimer,catTimer,searchZoom=1,pathDrag=null,fitDrag=null,matchDrag=null,suppressClickUntil=0,matchBusy=false,matchEpoch=0,editTab='repair',propDrag=null,paintPreview=null,cleanDrag=null;
+let page='story',room=0,storeItem='bed',editItem=null,activeMode='merge',selection=null,hintKey=null,catPose=0,toastTimer,catTimer,searchZoom=1,pathDrag=null,fitDrag=null,matchDrag=null,mergeDrag=null,suppressClickUntil=0,matchBusy=false,matchEpoch=0,editTab='repair',propDrag=null,paintPreview=null,cleanDrag=null;
 const gameInfo={
- merge:{name:'Merge Felino',icon:0,desc:'Crie itens melhores para o abrigo juntando pares iguais.'},
+ merge:{name:'Merge Felino',icon:0,desc:'Junte duas imagens iguais para criar um novo item para as gatinhas.'},
  encaixe:{name:'Cantinho das Patinhas',icon:'pose',desc:'Acomode todas as gatinhas dorminhocas. Arraste ou toque, e gire para encontrar o encaixe.'},
  busca:{name:'Cadê a Gatinha?',icon:'hidden',desc:'Encontre as gatinhas entre os objetos do abrigo. Algumas se escondem muito bem!'},
  trinca:{name:'Trinca Felina',icon:3,desc:'Arraste ou toque em duas peças vizinhas para formar uma linha de três iguais. Complete os pedidos antes de acabar as jogadas.'},
@@ -24,6 +24,7 @@ function modal(title,body,actions){$('#modal').innerHTML=`<div class="panel" rol
 function closeModal(){$('#modal').hidden=true}
 function go(to){
  cancelCareInteraction();
+ resetMergeDrag();
  if(['home','edit','store'].includes(to)&&S.story.stage<4){notify('Primeiro vamos acolher a Suspiro na história.');to='story'}
  if(to==='map'&&S.story.stage<5){notify('O mapa será aberto após a reforma do primeiro abrigo.');to='story'}
  if(to==='story'&&S.story.stage===4)room=0;
@@ -67,10 +68,22 @@ function games(){return `<section class="screen"><div class="page-title"><h1 sty
 function ensureRound(mode){let r=S.rounds[mode];if(!r){r=F.createRound(mode,S.levels[mode]);S.rounds[mode]=r;save()}return r}
 function startGame(mode){if(!F.MODES.includes(mode))return;activeMode=mode;ensureRound(mode);go('game')}
 function finishIf(r){if(F.isComplete(activeMode,r)){const a=F.win(S,activeMode,r);if(a){A.markWin(S);notify('+'+a+' moedas!')}}save();render()}
-function game(){const r=ensureRound(activeMode),g=gameInfo[activeMode];return `<section class="screen game"><div class="game-head"><button class="back" data-action="games" aria-label="Voltar aos desafios">‹</button><h1>${g.name}</h1><div class="reward-pill">${money(F.reward(activeMode,r.level))}</div></div>${r.done?winner(r):`<p class="sub center">${g.desc}</p>${({merge:mergeGame,encaixe:fitGame,busca:searchGame,trinca:matchGame,caminho:pathGame})[activeMode](r)}`}</section>`}
+function game(){const r=ensureRound(activeMode),g=gameInfo[activeMode];return `<section class="screen game ${activeMode==='merge'?'merge-screen':''}"><div class="game-head"><button class="back" data-action="games" aria-label="Voltar aos desafios">‹</button><h1>${g.name}</h1><div class="reward-pill">${money(F.reward(activeMode,r.level))}</div></div>${r.done?winner(r):`<p class="sub center">${g.desc}</p>${({merge:mergeGame,encaixe:fitGame,busca:searchGame,trinca:matchGame,caminho:pathGame})[activeMode](r)}`}</section>`}
 function winner(r){return `<div class="win-panel">${activeMode==='encaixe'?poseImg(6,'win-pose'):cat(1)}<h2>Patinhas felizes!</h2><p>Você concluiu a fase ${r.level} de ${gameInfo[activeMode].name}.</p><div class="amount">${coin()} +${r.earned}</div><p>As moedas já estão na sua carteira.</p>${storyQuestCard()}${S.story.stage>=4?renovationGoal():''}${btn('Próxima fase','next-level')}${storyGo('Voltar à história','story','alt')}${S.story.stage>=4?btn('Voltar para reformar','edit','alt small','data-tab="repair"'):''}${btn('Voltar aos jogos','games','alt small')}</div>`}
-const mergeArt=[[3,7,8,0],[4,6,5,1],[7,8,3,2]];
-function mergeGame(r){const targetArt=mergeArt[r.type][r.target-1],ready=r.grid.some(x=>x&&x.type===r.type&&x.rank>=r.target);return `<div class="merge-target">${art(targetArt)}<div><b>Pedido da Suspiro</b><small>Crie um item de nível ${r.target} do mesmo tipo.</small></div>${btn('Entregar','merge-deliver','small',ready?'':'disabled')}</div><div class="metric"><span>Fase ${r.level}</span><span>${r.grid.filter(x=>x===null).length} espaços livres</span></div><div class="board" style="grid-template-columns:repeat(5,1fr)">${r.grid.map((x,i)=>`<button class="tile ${!x?'empty':''} ${selection===i?'selected':''}" data-action="merge-tile" data-cell="${i}" aria-label="${x?'Item '+x.type+', nível '+x.rank:'Espaço vazio'} ${i+1}" ${x?'draggable="true" data-drag="merge"':''}>${x?art(mergeArt[x.type][x.rank-1])+`<span class="rank">${x.rank}</span>`:''}</button>`).join('')}</div><div class="actions">${btn('＋ Gerar material','merge-spawn')}${btn('Descartar','merge-discard','alt small',selection===null?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div><p class="round-note">Selecione ou arraste uma peça para outra igual. O item evolui um nível.</p>`}
+function mergePicture(item){
+ if(!item)return '';
+ return item.image?`<img class="merge-picture" src="${item.image}" alt="" draggable="false">`:art(item.art,'merge-picture');
+}
+function mergeGame(r){
+ const target=F.mergeTarget(r),ready=F.mergeReady(r)>=0,chosen=selection===null?null:r.grid[selection];
+ return `<div class="merge-target">${mergePicture(target)}<div><b>Pedido da Suspiro</b><small>Entregue: <strong>${target.name}</strong></small></div>${btn('Entregar','merge-deliver','small',ready?'':'disabled')}</div>
+ <div class="metric merge-metric"><span>Fase ${r.level}</span><span>${r.grid.filter(x=>x===null).length} espaços livres</span></div>
+ <div class="board merge-board" style="grid-template-columns:repeat(5,1fr)">${r.grid.map((x,i)=>{const item=F.mergeItem(x),selected=selection===i,matching=!selected&&F.mergeSame(chosen,x);
+ return `<button class="tile ${!item?'empty':''} ${selected?'selected':''} ${matching?'merge-match':''}" data-action="merge-tile" data-cell="${i}" data-item="${item?.id||''}" aria-label="${item?item.name:'Espaço vazio'}, casa ${i+1}" ${item?`title="${item.name}"`:''}>${mergePicture(item)}</button>`
+ }).join('')}</div>
+ <div class="actions merge-actions">${btn('＋ Gerar material','merge-spawn')}${btn('Descartar','merge-discard','alt small',selection===null?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div>
+ <p class="round-note merge-note">Arraste uma imagem até outra igual, ou toque nas duas. Ao juntar, surge um novo objeto.</p>`;
+}
 const poseImg=(n,extra='')=>`<img class="pose-art ${extra}" src="../meu-cantinho-felino-v2/assets/pose-${n}.webp" alt="" draggable="false">`;
 const fitThemes=['Cestinha de sonecas','Caixa de papelão','Tapete felino','Caminha coletiva'];
 // Trace the perimeter of the canonical polyomino; the entire cat is drawn once.
@@ -109,7 +122,13 @@ function pathGame(r){const colors=F.PATH_COLORS,finished=r.routes.filter(t=>r.pa
  <div class="path-board" style="grid-template-columns:repeat(${r.n},1fr)">${Array.from({length:r.n*r.n},(_,i)=>{const block=r.blocked.includes(i),ep=endpoints.get(i),routeId=F.pathCurrent(r,i),id=routeId??ep?.id,route=r.routes.find(t=>t.id===id),path=route?r.paths[id]:[],idx=path.indexOf(i),neighbors=idx<0?[]:[path[idx-1],path[idx+1]].filter(Number.isInteger),segments=neighbors.map(j=>`<span class="segment ${j===i-1?'left':j===i+1?'right':j===i-r.n?'up':'down'}"></span>`).join('');return `<button class="path-tile ${block?'obstacle':''} ${ep?'endpoint':''} ${routeId!==null?'routed':''} ${id===selection?'active-route':''}" style="--route:${id!==undefined?colors[id]:'#d5b58e'}" data-action="path-cell" data-cell="${i}" aria-label="${block?'Obstáculo':ep?.kind==='cat'?'Gatinha '+(ep.id+1):ep?.kind==='bed'?'Caminha '+(ep.id+1):'Espaço'} linha ${Math.floor(i/r.n)+1}, coluna ${i%r.n+1}" ${block?'disabled':''}>${segments}${idx>=0&&!ep?'<span class="route-paw">🐾</span>':''}${block?art(i%2===0?6:1):ep?.kind==='cat'?poseImg(pathCat[ep.id]):ep?.kind==='bed'?art(0):''}</button>`}).join('')}</div>
  <div class="actions">${btn('Desfazer','path-undo','alt',r.history.length?'':'disabled')}${btn('💡 Dica · '+Math.max(0,2-r.hints),'path-hint','gold',r.hints>=2?'disabled':'')}${btn('Recomeçar','reset-game','alt small')}</div>
  <p class="round-note">${r.requireFill?'Conecte todos os pares e preencha os espaços livres.':'Conecte todos os pares sem cruzar os caminhos.'} Toque em uma gatinha e nas casas vizinhas, ou arraste desde ela.</p>`}
-function moveMerge(a,b){const r=ensureRound('merge');if(F.mergeMove(r,a,b)){selection=null;save();render()}else{selection=b;render();notify('Combine apenas itens iguais, do mesmo nível.')}}
+function moveMerge(a,b){
+ const r=ensureRound('merge'),pair=F.mergeSame(r.grid[a],r.grid[b]),before=F.mergeItem(r.grid[a]);
+ if(F.mergeMove(r,a,b)){
+  selection=null;save();render();
+  if(pair){const result=F.mergeItem(r.grid[b]);const tile=document.querySelector('.merge-board [data-cell="'+b+'"]');tile?.classList.add('merge-pop');if(result.id!==before.id)notify('Novo item: '+result.name+'!');else notify('Itens completos reunidos. Mais um espaço livre!')}
+ }else{selection=r.grid[b]?b:a;render();notify('Junte apenas duas imagens idênticas.')}
+}
 function fitTo(id,x,y){const r=ensureRound('encaixe'),p=r.pieces.find(t=>t.id===id);if(p&&F.fitPlace(r,id,x,y,p.rotation)){selection=null;finishIf(r);return true}notify('Não cabe aqui. Tente girar ou outro espaço.');return false}
 function pathTap(i,drag=false){const r=ensureRound('caminho');if(r.done)return false;const own=F.pathCurrent(r,i),start=r.routes.find(t=>t.start===i);
  if(start){selection=start.id;if(r.paths[start.id].length>1)F.pathStep(r,start.id,i);save();render();return true}
@@ -255,10 +274,35 @@ case'path-cell':pathTap(n('cell'));break;
 case'path-undo':r=ensureRound('caminho');if(F.pathUndo(r)){selection=null;save();render()}break;
 case'path-hint':r=ensureRound('caminho');if(r.hints<2&&F.pathHint(r)){selection=null;finishIf(r)}break;
 }});
-document.addEventListener('dragstart',e=>{const el=e.target.closest('[data-drag="merge"]');if(el){e.dataTransfer.setData('text/plain','merge:'+el.dataset.cell);e.dataTransfer.effectAllowed='move'}});
-document.addEventListener('dragover',e=>{if(e.target.closest('[data-action="merge-tile"]')){e.preventDefault();e.dataTransfer.dropEffect='move'}});
-document.addEventListener('drop',e=>{const el=e.target.closest('[data-action="merge-tile"]');if(!el)return;e.preventDefault();const [mode,i]=e.dataTransfer.getData('text/plain').split(':');if(mode==='merge'&&activeMode==='merge')moveMerge(Number(i),Number(el.dataset.cell))});
-// Pointer event drag works for mouse, touch and pen. Tap controls remain accessible.
+function mergeCellAt(x,y){
+ const el=document.elementFromPoint(x,y)?.closest('.merge-board [data-action="merge-tile"]');
+ return el?Number(el.dataset.cell):null;
+}
+function resetMergeDrag(){if(!mergeDrag)return;mergeDrag.ghost?.remove();mergeDrag.el?.classList.remove('merge-dragging');document.querySelector('.merge-hover')?.classList.remove('merge-hover');mergeDrag=null}
+document.addEventListener('pointerdown',e=>{
+ if(page!=='game'||activeMode!=='merge'||e.button!==0)return;
+ const el=e.target.closest('.merge-board .tile:not(.empty)');if(!el)return;
+ mergeDrag={el,pointer:e.pointerId,from:Number(el.dataset.cell),x:e.clientX,y:e.clientY,moved:false};
+ el.setPointerCapture?.(e.pointerId);
+});
+document.addEventListener('pointermove',e=>{
+ const d=mergeDrag;if(!d||d.pointer!==e.pointerId)return;
+ if(!d.moved&&Math.hypot(e.clientX-d.x,e.clientY-d.y)>6){
+  d.moved=true;d.ghost=document.createElement('div');d.ghost.className='merge-ghost';d.ghost.style.width=d.el.getBoundingClientRect().width+'px';d.ghost.innerHTML=d.el.innerHTML;document.body.append(d.ghost);d.el.classList.add('merge-dragging');
+ }
+ if(!d.moved)return;e.preventDefault();
+ d.ghost.style.left=e.clientX+'px';d.ghost.style.top=e.clientY+'px';
+ document.querySelector('.merge-hover')?.classList.remove('merge-hover');
+ const to=mergeCellAt(e.clientX,e.clientY),r=ensureRound('merge');
+ if(to!==null&&to!==d.from&&(!r.grid[to]||F.mergeSame(r.grid[d.from],r.grid[to])))document.querySelector('.merge-board [data-cell="'+to+'"]')?.classList.add('merge-hover');
+},{passive:false});
+document.addEventListener('pointerup',e=>{
+ const d=mergeDrag;if(!d||d.pointer!==e.pointerId)return;
+ const to=d.moved?mergeCellAt(e.clientX,e.clientY):null;
+ resetMergeDrag();
+ if(d.moved){suppressClickUntil=Date.now()+300;if(to!==null&&to!==d.from)moveMerge(d.from,to)}
+});
+document.addEventListener('pointercancel',resetMergeDrag);
 document.addEventListener('pointerdown',e=>{
  if(e.button!==0)return;
  const stain=e.target.closest('.stain.ready');if(stain&&(page==='home'||page==='story'&&A.stage(S)==='prepare'||page==='edit'&&editTab==='repair')){cleanDrag={el:stain,id:Number(stain.dataset.index),pointer:e.pointerId,x:e.clientX,y:e.clientY,dist:0};stain.setPointerCapture?.(e.pointerId);return}

@@ -88,10 +88,31 @@ function win(s,mode,r){if(!MODES.includes(mode)||!r||r.rewarded||r.done||s.round
 function shuffle(a,rng=Math.random){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function rand(n,rng=Math.random){return Math.floor(rng()*n)}
 function base(level){return {level,done:false,rewarded:false}}
-function mergeRound(level,rng=Math.random){const target=level>=4?4:3;const grid=Array(25).fill(null),type=rand(3,rng);for(let i=0;i<7;i++)grid[i]={type:i<4?type:rand(3,rng),rank:1};return {...base(level),target,type,grid,moves:0,delivered:false}}
-function mergeSpawn(r,rng=Math.random){const empty=r.grid.map((x,i)=>x===null?i:-1).filter(x=>x!==-1);if(!empty.length||r.done)return false;let t=rng()<.7?r.type:rand(3,rng);r.grid[empty[rand(empty.length,rng)]]={type:t,rank:1};return true}
-function mergeMove(r,a,b){if(r.done||a===b||!r.grid[a]||b<0||b>=25)return false;const x=r.grid[a],y=r.grid[b];if(!y){r.grid[b]=x;r.grid[a]=null}else if(y.type===x.type&&y.rank===x.rank&&x.rank<4){r.grid[b]={type:x.type,rank:x.rank+1};r.grid[a]=null}else return false;r.moves++;return true}
-function mergeDeliver(r){if(r.done)return false;const i=r.grid.findIndex(x=>x&&x.type===r.type&&x.rank>=r.target);if(i<0)return false;r.grid[i]=null;r.delivered=true;return true}
+// Every visually distinct object has one identity. type/rank are retained only
+// for compatibility with saved rounds and for locating its next illustration.
+const MERGE_CHAINS=[
+ [{id:'yarn',name:'Novelo',art:3},{id:'mouse',name:'Ratinho',art:7},{id:'wand',name:'Varetinha',art:8},{id:'tunnel',name:'Túnel',art:5}],
+ [{id:'blanket',name:'Manta',image:'story/item-blanket.webp'},{id:'pillow',name:'Almofada',image:'story/item-pillow.webp'},{id:'bed',name:'Caminha',art:0},{id:'basket',name:'Cestinha',art:6}],
+ [{id:'water',name:'Potinho de água',image:'story/item-water.webp'},{id:'food',name:'Tigela de ração',image:'story/item-food.webp'},{id:'bowls',name:'Comedouro duplo',art:4},{id:'fountain',name:'Fonte de água',image:'story/item-fountain.webp'}]
+];
+const mergeItem=p=>p?MERGE_CHAINS[p.type]?.[p.rank-1]||null:null;
+const mergeSame=(a,b)=>{const x=mergeItem(a),y=mergeItem(b);return !!x&&!!y&&x.id===y.id};
+const mergeTarget=r=>mergeItem({type:r.type,rank:r.target});
+const mergeReady=r=>r.grid.findIndex(p=>mergeItem(p)?.id===mergeTarget(r)?.id&&!!mergeItem(p));
+function mergeRound(level,rng=Math.random){const target=level>=4?4:3;const grid=Array(25).fill(null),type=rand(MERGE_CHAINS.length,rng);for(let i=0;i<7;i++)grid[i]={type:i<4?type:rand(MERGE_CHAINS.length,rng),rank:1};return {...base(level),target,type,grid,moves:0,delivered:false}}
+function mergeSpawn(r,rng=Math.random){const empty=r.grid.map((x,i)=>x===null?i:-1).filter(x=>x!==-1);if(!empty.length||r.done||r.delivered)return false;const t=rng()<.7?r.type:rand(MERGE_CHAINS.length,rng);r.grid[empty[rand(empty.length,rng)]]={type:t,rank:1};return true}
+function mergeMove(r,a,b){
+ if(r.done||r.delivered||!Number.isInteger(a)||!Number.isInteger(b)||a===b||a<0||a>=r.grid.length||b<0||b>=r.grid.length)return false;
+ const x=r.grid[a],y=r.grid[b],item=mergeItem(x);if(!item)return false;
+ if(!y){r.grid[b]=x;r.grid[a]=null}
+ else if(mergeSame(x,y)){
+  // A completed object can still be combined with its identical twin,
+  // freeing a slot without creating extra currency.
+  r.grid[b]={type:x.type,rank:Math.min(x.rank+1,MERGE_CHAINS[x.type].length)};r.grid[a]=null
+ }else return false;
+ r.moves++;return true;
+}
+function mergeDeliver(r){if(r.done||r.delivered)return false;const i=mergeReady(r);if(i<0)return false;r.grid[i]=null;r.delivered=true;return true}
 const coordKey=(x,y)=>x+','+y;
 function norm(a){const mx=Math.min(...a.map(c=>c[0])),my=Math.min(...a.map(c=>c[1]));return a.map(c=>[c[0]-mx,c[1]-my]).sort((a,b)=>a[1]-b[1]||a[0]-b[0])}
 function rotate(shape,turn=1){let a=shape.map(x=>x.slice());for(let i=0;i<((turn%4+4)%4);i++)a=norm(a.map(([x,y])=>[-y,x]));return norm(a)}
@@ -208,5 +229,5 @@ function pathUndo(r){if(r.done||!r.history.length)return false;r.paths=r.history
 function pathHint(r){const t=r.routes.find(v=>JSON.stringify(r.paths[v.id])!==JSON.stringify(v.solution));if(!t)return false;pathSnapshot(r);const cells=new Set(t.solution);for(const x of r.routes){if(x.id===t.id)continue;if(r.paths[x.id].some(c=>cells.has(c)))r.paths[x.id]=[x.start]}r.paths[t.id]=t.solution.slice();r.hints++;return true}
 function createRound(mode,level,rng=Math.random){switch(mode){case'merge':return mergeRound(level,rng);case'encaixe':return fitRound(level,rng);case'busca':return hiddenRound(level);case'trinca':return matchRound(level,rng);case'caminho':return pathRound(level,rng);default:throw Error('Modo inválido')}}
 function isComplete(mode,r){switch(mode){case'merge':return r.delivered;case'encaixe':return Object.keys(fitMap(r)).length===r.w*r.h;case'busca':return r.targets.length>0&&r.found.length===r.targets.length;case'trinca':return matchComplete(r);case'caminho':return pathComplete(r);default:return false}}
-return {DEBRIS,STAINS,SCRUB_PASSES,PAINTS,RENOVATION_COSTS,upgradeCost,buyUpgrade,cleanDebris,scrubArea,cleaningDone,restoreRoom,paintCost,setPaint,roomProgress,nextUpgrade,getPlacement,placeAt,MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
+return {DEBRIS,STAINS,SCRUB_PASSES,PAINTS,RENOVATION_COSTS,upgradeCost,buyUpgrade,cleanDebris,scrubArea,cleaningDone,restoreRoom,paintCost,setPaint,roomProgress,nextUpgrade,getPlacement,placeAt,MODES,CATALOG,byId,SLOTS,rewards,reward,newState,normalise,buy,canBuy,place,remove,placedCount,expand,win,shuffle,createRound,isComplete,MERGE_CHAINS,mergeItem,mergeSame,mergeTarget,mergeReady,mergeSpawn,mergeMove,mergeDeliver,rotate,bounds,POSES,fitMap,fitPlace,fitHint,fitRemove,fitRotate,fitUndo,cellsOf,HIDDEN_SCENES,findCat,MATCH_ART,MATCH_NAMES,matchRuns,matchMove,matchHint,matchComplete,PATH_COLORS,pathCurrent,pathStep,pathUndo,pathHint,pathComplete,adjacent};
 });

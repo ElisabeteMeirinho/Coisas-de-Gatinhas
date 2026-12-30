@@ -96,3 +96,38 @@ test('móveis livres mantêm compras antigas e movem, redimensionam e espelham u
  assert.equal(F.getPlacement(F.normalise(JSON.parse(JSON.stringify(s))),'bed').room,1);
  assert.equal(F.remove(s,'bed'),true);assert.equal(F.getPlacement(s,'bed'),null);assert.ok(s.owned.includes('bed'));
 });
+
+test('merge: cada imagem possui um único item e só imagens iguais combinam',()=>{
+ const all=F.MERGE_CHAINS.flat();
+ assert.equal(all.length,12);
+ assert.equal(new Set(all.map(i=>i.id)).size,all.length);
+ assert.equal(new Set(all.map(i=>i.image||'atlas:'+i.art)).size,all.length);
+ const pieces=F.MERGE_CHAINS.flatMap((chain,type)=>chain.map((_,rank)=>({type,rank:rank+1})));
+ for(const a of pieces)for(const b of pieces){
+  const same=F.mergeItem(a).id===F.mergeItem(b).id;
+  assert.equal(F.mergeSame(a,b),same);
+  const r=F.createRound('merge',1,rng(9));r.grid=Array(25).fill(null);r.grid[0]={...a};r.grid[1]={...b};
+  assert.equal(F.mergeMove(r,0,1),same);
+  if(same){assert.equal(r.grid[0],null);assert.equal(r.grid[1].rank,Math.min(a.rank+1,4));assert.equal(r.grid[1].type,a.type);if(a.rank<4)assert.notEqual(F.mergeItem(r.grid[1]).id,F.mergeItem(a).id)}
+  else{assert.deepEqual(r.grid[0],a);assert.deepEqual(r.grid[1],b)}
+ }
+});
+test('merge: pedido mostra e aceita somente o item ilustrado; moedas e partida antiga são preservadas',()=>{
+ const s=F.newState(),r=begin(s,'merge');r.grid=Array(25).fill(null);
+ r.grid[0]={type:r.type,rank:4};assert.equal(F.mergeReady(r),-1);assert.equal(F.mergeDeliver(r),false);
+ r.grid[1]={type:(r.type+1)%3,rank:r.target};assert.equal(F.mergeReady(r),-1);
+ r.grid[2]={type:r.type,rank:r.target};assert.equal(F.mergeReady(r),2);assert.equal(F.mergeItem(r.grid[2]).id,F.mergeTarget(r).id);
+ const before=structuredClone(r),restored=F.normalise(JSON.parse(JSON.stringify(s)));assert.deepEqual(restored.rounds.merge,before);
+ assert.equal(restored.coins,80);assert(F.mergeDeliver(r));assert.equal(F.win(s,'merge',r),90);assert.equal(F.win(s,'merge',r),0);
+});
+test('merge: interface usa a identidade e o desenho do item, sem etiquetas de nível',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../game.js'),'utf8');
+ const c=vm.createContext({F,selection:0,art:(i,cls)=>'<span data-art="'+i+'" class="'+cls+'"></span>',btn:(label)=>'<button>'+label+'</button>'});
+ vm.runInContext(source.slice(source.indexOf('function mergePicture('),source.indexOf('const poseImg=')),c);
+ const r=F.createRound('merge',1,rng(12));r.grid=Array(25).fill(null);r.grid[0]={type:0,rank:2};r.grid[1]={type:0,rank:2};r.grid[2]={type:0,rank:3};r.grid[3]={type:2,rank:2};c.r=r;
+ const ui=vm.runInContext('mergeGame(r)',c);
+ assert.equal((ui.match(/data-item="mouse"/g)||[]).length,2);
+ assert.equal((ui.match(/merge-match/g)||[]).length,1);
+ assert(ui.includes('data-item="wand"'));assert(ui.includes('data-item="food"'));assert(!ui.includes('class="rank"'));assert(!ui.includes('nível'));
+});
